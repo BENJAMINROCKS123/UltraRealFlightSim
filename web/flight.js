@@ -1,12 +1,14 @@
 // UltraRealFlightSim - Real Earth Browser Prototype
-// Detail-first: Real WGS84 terrain + imagery via Cesium, realistic flight model
+// Optimized for iPad + GitHub Pages. Detail-first but loads fast.
 
-Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6Im0wQ1FqSnp2Mmk1OExwQ2siLCJqdGkiOiI0MzkyZWRkMy03ZjViLTQ2YzYtOGYzNy1hZDViNjg2MzRiNjYiLCJpZCI6NTcxMzMzLCJzdWIiOiJYQ2hhbXBpb242NyIsImlzcyI6Imh0dHBzOi8vYXBpLmNlc2l1bS5jb20iLCJhdWQiOiJVbHRyYVJlYWxGbGlnaHRTaW0tR3JvayIsImlhdCI6MTc5NzY2NDIxMH0.2h6h9tqDE9w8j3zk53OVt8kvk0LXH_QpG003aYzFRW4'; // Placeholder - user must replace with own free token from ion.cesium.com
+Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6Im0wQ1FqSnp2Mmk1OExwQ2siLCJqdGkiOiI0MzkyZWRkMy03ZjViLTQ2YzYtOGYzNy1hZDViNjg2MzRiNjYiLCJpZCI6NTcxMzMzLCJzdWIiOiJYQ2hhbXBpb242NyIsImlzcyI6Imh0dHBzOi8vYXBpLmNlc2l1bS5jb20iLCJhdWQiOiJVbHRyYVJlYWxGbGlnaHRTaW0tR3JvayIsImlhdCI6MTc5NzY2NDIxMH0.2h6h9tqDE9w8j3zk53OVt8kvk0LXH_QpG003aYzFRW4';
 
-// Better: instruct user, but for prototype we use a public demo approach + fallback
-
+// Create viewer with settings tuned for mobile / faster first load
 const viewer = new Cesium.Viewer('cesiumContainer', {
-    terrain: Cesium.Terrain.fromWorldTerrain(),
+    terrain: Cesium.Terrain.fromWorldTerrain({
+        requestVertexNormals: false,   // faster
+        requestWaterMask: false
+    }),
     baseLayer: Cesium.ImageryLayer.fromWorldImagery({
         style: Cesium.IonWorldImageryStyle.AERIAL
     }),
@@ -21,286 +23,262 @@ const viewer = new Cesium.Viewer('cesiumContainer', {
     vrButton: false,
     infoBox: false,
     selectionIndicator: false,
-    shadows: true,
-    shouldAnimate: true
+    shadows: false,                    // better performance on iPad
+    shouldAnimate: true,
+    requestRenderMode: false
 });
 
-// High quality settings for detail
+// Balanced quality settings (still detailed, but not extreme)
 viewer.scene.globe.depthTestAgainstTerrain = true;
 viewer.scene.globe.enableLighting = true;
 viewer.scene.fog.enabled = true;
-viewer.scene.fog.density = 0.0002;
+viewer.scene.fog.density = 0.00025;
 viewer.scene.skyAtmosphere.show = true;
-viewer.scene.globe.maximumScreenSpaceError = 1.5; // higher detail
-viewer.resolutionScale = window.devicePixelRatio || 1.0;
+viewer.scene.globe.maximumScreenSpaceError = 2.0;  // slightly lower detail = much faster tiles
+viewer.resolutionScale = Math.min(window.devicePixelRatio || 1.0, 1.5); // cap for iPad
 
-// Optional OSM Buildings for extra realism (cities)
-try {
-    const osmBuildings = await Cesium.createOsmBuildingsAsync();
-    viewer.scene.primitives.add(osmBuildings);
-} catch(e) { console.warn('OSM Buildings not available', e); }
+// Performance helpers
+viewer.scene.globe.tileCacheSize = 100;
+viewer.scene.globe.preloadSiblings = false;
+viewer.scene.globe.preloadAncestors = false;
 
-// Hide loading when ready
-viewer.scene.globe.tileLoadProgressEvent.addEventListener(function(queued) {
-    if (queued === 0) {
-        document.getElementById('loading').classList.add('hidden');
+// ========== RELIABLE LOADING SCREEN FIX ==========
+const loadingEl = document.getElementById('loading');
+let loadingHidden = false;
+
+function hideLoading() {
+    if (loadingHidden) return;
+    loadingHidden = true;
+    if (loadingEl) {
+        loadingEl.classList.add('hidden');
+    }
+}
+
+// Hide as soon as the globe has some tiles OR after short timeout
+viewer.scene.globe.tileLoadProgressEvent.addEventListener(function (queuedTileCount) {
+    if (queuedTileCount < 8) {          // don't wait for zero
+        hideLoading();
     }
 });
-setTimeout(() => document.getElementById('loading').classList.add('hidden'), 8000);
+
+// Hard fallback - never stay stuck
+setTimeout(hideLoading, 3500);
+
+// Also hide when camera finishes initial fly
+viewer.camera.flyTo({
+    destination: Cesium.Cartesian3.fromDegrees(113.918480, 22.308046, 800),
+    orientation: {
+        heading: Cesium.Math.toRadians(90),
+        pitch: Cesium.Math.toRadians(-25),
+        roll: 0
+    },
+    duration: 1.8,
+    complete: hideLoading
+});
+
+// Optional: load OSM buildings later (doesn't block startup)
+setTimeout(async () => {
+    try {
+        const osmBuildings = await Cesium.createOsmBuildingsAsync();
+        viewer.scene.primitives.add(osmBuildings);
+        console.log('OSM Buildings loaded');
+    } catch (e) {
+        console.warn('OSM Buildings skipped', e);
+    }
+}, 6000);
 
 // ===================== FLIGHT MODEL =====================
-// Simple but realistic 6DOF-ish model inspired by real GA aircraft (Cessna 172 class)
-
 const aircraft = {
-    // State (SI units internally, convert for display)
-    position: Cesium.Cartesian3.fromDegrees(113.918480, 22.308046, 50), // VHHH Hong Kong default
-    velocity: new Cesium.Cartesian3(0, 0, 0),
+    position: Cesium.Cartesian3.fromDegrees(113.918480, 22.308046, 60),
+    velocity: new Cesium.Cartesian3(35, 0, 0),
     orientation: Cesium.Quaternion.IDENTITY.clone(),
 
-    // Controls
-    throttle: 0.30,      // 0-1
-    pitchInput: 0,       // -1 to 1
+    throttle: 0.35,
+    pitchInput: 0,
     rollInput: 0,
     yawInput: 0,
-    flaps: 0,            // 0, 10, 20, 30 degrees
+    flaps: 0,
     gearDown: true,
 
-    // Physical parameters (approximate Cessna 172)
-    mass: 1000,          // kg
-    wingArea: 16.2,      // m²
+    mass: 1000,
+    wingArea: 16.2,
     wingspan: 11.0,
     cl0: 0.31,
-    cla: 4.4,            // per radian
+    cla: 4.4,
     cd0: 0.027,
     oswald: 0.75,
-    maxThrust: 1200,     // N approx
-    pitchRateMax: 1.2,   // rad/s
-    rollRateMax: 2.0,
-    yawRateMax: 0.8,
+    maxThrust: 1300,
+    pitchRateMax: 1.1,
+    rollRateMax: 1.8,
+    yawRateMax: 0.7,
 
-    // Derived
     airspeed: 0,
-    alpha: 0,
-    beta: 0,
     pitch: 0,
     bank: 0,
     heading: 0,
-    altitude: 50,
+    altitude: 60,
     verticalSpeed: 0
 };
 
-// Camera modes
-let cameraMode = 'chase'; // chase | cockpit | free
+let cameraMode = 'chase';
 let hudVisible = true;
 
-// Input state
+// Input
 const keys = {};
-window.addEventListener('keydown', e => { keys[e.code] = true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
+window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+});
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-// Mouse look
-let mouseDown = false;
-let lastMouseX = 0, lastMouseY = 0;
+// Touch / mouse look support for iPad
+let pointerDown = false;
+let lastX = 0, lastY = 0;
 let lookH = 0, lookV = 0;
-viewer.canvas.addEventListener('mousedown', e => { if(e.button===0){ mouseDown=true; lastMouseX=e.clientX; lastMouseY=e.clientY; }});
-window.addEventListener('mouseup', () => mouseDown=false);
-window.addEventListener('mousemove', e => {
-    if(mouseDown){
-        lookH += (e.clientX - lastMouseX) * 0.003;
-        lookV += (e.clientY - lastMouseY) * 0.003;
-        lookV = Cesium.Math.clamp(lookV, -1.2, 1.2);
-        lastMouseX = e.clientX; lastMouseY = e.clientY;
-    }
-});
 
-// Keyboard handling each frame
+function onPointerDown(e) {
+    pointerDown = true;
+    lastX = e.clientX || (e.touches && e.touches[0].clientX);
+    lastY = e.clientY || (e.touches && e.touches[0].clientY);
+}
+function onPointerUp() { pointerDown = false; }
+function onPointerMove(e) {
+    if (!pointerDown) return;
+    const x = e.clientX || (e.touches && e.touches[0].clientX);
+    const y = e.clientY || (e.touches && e.touches[0].clientY);
+    if (x === undefined) return;
+    lookH += (x - lastX) * 0.004;
+    lookV += (y - lastY) * 0.004;
+    lookV = Cesium.Math.clamp(lookV, -1.1, 1.1);
+    lastX = x;
+    lastY = y;
+}
+
+viewer.canvas.addEventListener('mousedown', onPointerDown);
+viewer.canvas.addEventListener('touchstart', onPointerDown, { passive: true });
+window.addEventListener('mouseup', onPointerUp);
+window.addEventListener('touchend', onPointerUp);
+window.addEventListener('mousemove', onPointerMove);
+window.addEventListener('touchmove', onPointerMove, { passive: true });
+
+// Process controls
 function processInput(dt) {
-    // Pitch
     aircraft.pitchInput = 0;
     if (keys['KeyW'] || keys['ArrowUp']) aircraft.pitchInput = 1;
     if (keys['KeyS'] || keys['ArrowDown']) aircraft.pitchInput = -1;
 
-    // Roll
     aircraft.rollInput = 0;
     if (keys['KeyA'] || keys['ArrowLeft']) aircraft.rollInput = -1;
     if (keys['KeyD'] || keys['ArrowRight']) aircraft.rollInput = 1;
 
-    // Yaw
     aircraft.yawInput = 0;
     if (keys['KeyQ']) aircraft.yawInput = -1;
     if (keys['KeyE']) aircraft.yawInput = 1;
 
-    // Throttle
-    if (keys['KeyR']) aircraft.throttle = Math.min(1, aircraft.throttle + 0.4*dt);
-    if (keys['KeyF']) aircraft.throttle = Math.max(0, aircraft.throttle - 0.4*dt);
+    if (keys['KeyR']) aircraft.throttle = Math.min(1, aircraft.throttle + 0.45 * dt);
+    if (keys['KeyF']) aircraft.throttle = Math.max(0, aircraft.throttle - 0.45 * dt);
 
-    // Gear toggle
-    if (keys['KeyG']) { aircraft.gearDown = !aircraft.gearDown; keys['KeyG']=false; }
-
-    // Flaps cycle
-    if (keys['KeyV']) {
-        aircraft.flaps = (aircraft.flaps + 10) % 40;
-        keys['KeyV']=false;
-    }
-
-    // Camera
+    if (keys['KeyG']) { aircraft.gearDown = !aircraft.gearDown; keys['KeyG'] = false; }
+    if (keys['KeyV']) { aircraft.flaps = (aircraft.flaps + 10) % 40; keys['KeyV'] = false; }
     if (keys['KeyC']) {
         cameraMode = cameraMode === 'chase' ? 'cockpit' : (cameraMode === 'cockpit' ? 'free' : 'chase');
-        keys['KeyC']=false;
+        keys['KeyC'] = false;
     }
-
-    // HUD
     if (keys['KeyH']) {
         hudVisible = !hudVisible;
         document.getElementById('hud').style.display = hudVisible ? 'block' : 'none';
-        keys['KeyH']=false;
+        keys['KeyH'] = false;
     }
 }
 
-// Physics update
+// Physics (simplified but stable)
 function updatePhysics(dt) {
-    // Convert orientation to Euler for simple rates
     const hpr = Cesium.HeadingPitchRoll.fromQuaternion(aircraft.orientation);
     let heading = hpr.heading;
     let pitch = hpr.pitch;
     let roll = hpr.roll;
 
-    // Control rates
-    const pitchRate = aircraft.pitchInput * aircraft.pitchRateMax * (0.6 + 0.4*aircraft.airspeed/60);
-    const rollRate  = aircraft.rollInput  * aircraft.rollRateMax  * (0.5 + 0.5*aircraft.airspeed/50);
-    const yawRate   = aircraft.yawInput   * aircraft.yawRateMax;
+    const speedFactor = 0.5 + 0.5 * Math.min(aircraft.airspeed / 50, 1);
+    pitch += aircraft.pitchInput * aircraft.pitchRateMax * speedFactor * dt;
+    roll  += aircraft.rollInput  * aircraft.rollRateMax  * speedFactor * dt;
+    heading += (aircraft.yawInput * aircraft.yawRateMax + Math.sin(roll) * 0.35) * dt;
 
-    pitch += pitchRate * dt;
-    roll  += rollRate  * dt;
-    heading += (yawRate + Math.sin(roll)*0.3) * dt; // coordinated turn assist
-
-    // Clamp pitch
-    pitch = Cesium.Math.clamp(pitch, -Cesium.Math.toRadians(30), Cesium.Math.toRadians(30));
-    // Soft roll limit
-    roll = Cesium.Math.clamp(roll, -Cesium.Math.toRadians(80), Cesium.Math.toRadians(80));
+    pitch = Cesium.Math.clamp(pitch, -Cesium.Math.toRadians(28), Cesium.Math.toRadians(28));
+    roll  = Cesium.Math.clamp(roll,  -Cesium.Math.toRadians(75), Cesium.Math.toRadians(75));
 
     aircraft.orientation = Cesium.Quaternion.fromHeadingPitchRoll(
         new Cesium.HeadingPitchRoll(heading, pitch, roll)
     );
 
-    // Simple aerodynamic model
     const speed = Cesium.Cartesian3.magnitude(aircraft.velocity);
     aircraft.airspeed = speed;
 
-    // Dynamic pressure
-    const rho = 1.225 * Math.exp(-aircraft.altitude / 8500); // approx density
+    const rho = 1.225 * Math.exp(-aircraft.altitude / 8500);
     const q = 0.5 * rho * speed * speed;
 
-    // Angle of attack approximation from pitch relative to velocity (simplified)
-    let velPitch = 0;
-    if (speed > 1) {
-        const vel = Cesium.Cartesian3.normalize(aircraft.velocity, new Cesium.Cartesian3());
-        // rough
-        velPitch = Math.asin(Cesium.Math.clamp(vel.z, -1, 1));
-    }
-    aircraft.alpha = pitch - velPitch;
-
-    // Lift & Drag
     const flapsRad = Cesium.Math.toRadians(aircraft.flaps);
-    const cl = aircraft.cl0 + aircraft.cla * aircraft.alpha + 0.5 * Math.sin(flapsRad);
-    const ar = aircraft.wingspan * aircraft.wingspan / aircraft.wingArea;
-    const cd = aircraft.cd0 + (cl*cl)/(Math.PI*ar*aircraft.oswald) + 0.01*(aircraft.flaps/30);
+    const cl = aircraft.cl0 + aircraft.cla * (pitch * 0.6) + 0.45 * Math.sin(flapsRad);
+    const ar = (aircraft.wingspan * aircraft.wingspan) / aircraft.wingArea;
+    const cd = aircraft.cd0 + (cl * cl) / (Math.PI * ar * aircraft.oswald) + 0.012 * (aircraft.flaps / 30);
 
-    const lift = cl * q * aircraft.wingArea;
     const drag = cd * q * aircraft.wingArea;
+    const thrust = aircraft.throttle * aircraft.maxThrust * (0.75 + 0.25 * rho / 1.225);
 
-    // Thrust
-    const thrust = aircraft.throttle * aircraft.maxThrust * (0.7 + 0.3*rho/1.225);
-
-    // Gravity
-    const gravity = 9.81 * aircraft.mass;
-
-    // Forces in body-ish frame then world (very simplified)
-    // Forward acceleration
     const accelForward = (thrust - drag) / aircraft.mass;
-    const accelUp = (lift - gravity * Math.cos(pitch)) / aircraft.mass;
+    const newSpeed = Math.max(0, speed + accelForward * dt);
 
-    // Build acceleration vector from current orientation
-    const forward = new Cesium.Cartesian3();
-    const up = new Cesium.Cartesian3();
-    const right = new Cesium.Cartesian3();
-    const rotMatrix = Cesium.Matrix3.fromQuaternion(aircraft.orientation);
-    Cesium.Matrix3.getColumn(rotMatrix, 0, right);   // approx
-    Cesium.Matrix3.getColumn(rotMatrix, 1, forward); // Cesium ENU-ish needs care
-    Cesium.Matrix3.getColumn(rotMatrix, 2, up);
-
-    // Better: use velocity integration in local frame then transform
-    // Simplified integration for prototype
-    const speedChange = accelForward * dt;
-    const newSpeed = Math.max(0, speed + speedChange);
-
-    // Direction of flight roughly follows nose with some lag
-    const direction = Cesium.Matrix3.multiplyByVector(
-        Cesium.Matrix3.fromQuaternion(aircraft.orientation),
-        new Cesium.Cartesian3(0, 1, 0), // forward in local
-        new Cesium.Cartesian3()
-    );
+    // Direction roughly follows aircraft nose
+    const rotMat = Cesium.Matrix3.fromQuaternion(aircraft.orientation);
+    const direction = Cesium.Matrix3.multiplyByVector(rotMat, new Cesium.Cartesian3(0, 1, 0), new Cesium.Cartesian3());
     Cesium.Cartesian3.normalize(direction, direction);
 
-    // Apply climb from pitch
-    const climbFactor = Math.sin(pitch);
-    direction.z += climbFactor * 0.4;
+    // Add climb component from pitch
+    direction.z += Math.sin(pitch) * 0.45;
     Cesium.Cartesian3.normalize(direction, direction);
 
     aircraft.velocity = Cesium.Cartesian3.multiplyByScalar(direction, newSpeed, new Cesium.Cartesian3());
-
-    // Gravity effect on velocity
-    aircraft.velocity.z -= 9.81 * dt * 0.6; // damped for playability
+    aircraft.velocity.z -= 9.81 * dt * 0.55;
 
     // Integrate position
-    const deltaPos = Cesium.Cartesian3.multiplyByScalar(aircraft.velocity, dt, new Cesium.Cartesian3());
-    aircraft.position = Cesium.Cartesian3.add(aircraft.position, deltaPos, new Cesium.Cartesian3());
+    const delta = Cesium.Cartesian3.multiplyByScalar(aircraft.velocity, dt, new Cesium.Cartesian3());
+    aircraft.position = Cesium.Cartesian3.add(aircraft.position, delta, new Cesium.Cartesian3());
 
-    // Ground collision (simple)
+    // Simple ground handling
     const carto = Cesium.Cartographic.fromCartesian(aircraft.position);
     if (carto) {
         aircraft.altitude = carto.height;
-        if (carto.height < 2 && aircraft.gearDown) {
-            // on ground
-            carto.height = 2;
+        if (carto.height < 3 && aircraft.gearDown) {
+            carto.height = 3;
             aircraft.position = Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, carto.height);
             aircraft.velocity.z = Math.max(0, aircraft.velocity.z);
-            // friction
-            aircraft.velocity.x *= 0.98;
-            aircraft.velocity.y *= 0.98;
-        } else if (carto.height < 0.5) {
-            carto.height = 0.5;
+            aircraft.velocity.x *= 0.97;
+            aircraft.velocity.y *= 0.97;
+        } else if (carto.height < 1) {
+            carto.height = 1;
             aircraft.position = Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, carto.height);
             aircraft.velocity.z = 0;
         }
     }
 
-    // Store for HUD
     aircraft.pitch = Cesium.Math.toDegrees(pitch);
     aircraft.bank = Cesium.Math.toDegrees(roll);
     aircraft.heading = (Cesium.Math.toDegrees(heading) + 360) % 360;
-    aircraft.verticalSpeed = aircraft.velocity.z * 196.85; // m/s to fpm approx
+    aircraft.verticalSpeed = aircraft.velocity.z * 196.85;
 }
 
-// Camera update
+// Camera
 function updateCamera() {
     const pos = aircraft.position;
     const orient = aircraft.orientation;
 
     if (cameraMode === 'chase') {
-        // Behind and above
-        const offset = new Cesium.Cartesian3(0, -25, 8);
-        const rot = Cesium.Matrix3.fromQuaternion(orient);
-        const worldOffset = Cesium.Matrix3.multiplyByVector(rot, offset, new Cesium.Cartesian3());
-        const camPos = Cesium.Cartesian3.add(pos, worldOffset, new Cesium.Cartesian3());
-
         viewer.camera.lookAt(pos, new Cesium.HeadingPitchRange(
             Cesium.HeadingPitchRoll.fromQuaternion(orient).heading,
-            Cesium.Math.toRadians(-10),
-            30
+            Cesium.Math.toRadians(-12),
+            28
         ));
     } else if (cameraMode === 'cockpit') {
-        const offset = new Cesium.Cartesian3(0, 1.5, 1.2);
+        const offset = new Cesium.Cartesian3(0, 1.8, 1.1);
         const rot = Cesium.Matrix3.fromQuaternion(orient);
         const worldOffset = Cesium.Matrix3.multiplyByVector(rot, offset, new Cesium.Cartesian3());
         const camPos = Cesium.Cartesian3.add(pos, worldOffset, new Cesium.Cartesian3());
@@ -314,28 +292,25 @@ function updateCamera() {
                 roll: hpr.roll
             }
         });
-    } else {
-        // free - do nothing, user can use default Cesium controls partially
     }
 }
 
-// HUD update
+// HUD
 function updateHUD() {
-    const ias = (aircraft.airspeed * 1.94384).toFixed(0).padStart(3,'0'); // m/s to knots
-    const gs  = ias; // simplified
-    const alt = (aircraft.altitude * 3.28084).toFixed(0).padStart(5,'0');
-    const vs  = aircraft.verticalSpeed.toFixed(0).padStart(4,' ');
-    const hdg = aircraft.heading.toFixed(0).padStart(3,'0');
+    const ias = Math.round(aircraft.airspeed * 1.94384).toString().padStart(3, '0');
+    const alt = Math.round(aircraft.altitude * 3.28084).toString().padStart(5, '0');
+    const vs  = Math.round(aircraft.verticalSpeed).toString().padStart(4, ' ');
+    const hdg = Math.round(aircraft.heading).toString().padStart(3, '0');
 
     document.getElementById('ias').textContent = ias;
-    document.getElementById('gs').textContent = gs;
+    document.getElementById('gs').textContent = ias;
     document.getElementById('alt').textContent = alt;
     document.getElementById('vs').textContent = vs;
     document.getElementById('hdg').textContent = hdg;
 
     document.getElementById('pitch').textContent = (aircraft.pitch >= 0 ? '+' : '') + aircraft.pitch.toFixed(1);
     document.getElementById('bank').textContent  = (aircraft.bank  >= 0 ? '+' : '') + aircraft.bank.toFixed(1);
-    document.getElementById('throt').textContent = Math.round(aircraft.throttle*100);
+    document.getElementById('throt').textContent = Math.round(aircraft.throttle * 100);
     document.getElementById('flaps').textContent = aircraft.flaps;
     document.getElementById('gear').textContent  = aircraft.gearDown ? 'DOWN' : 'UP';
 
@@ -345,7 +320,7 @@ function updateHUD() {
         document.getElementById('lon').textContent = Cesium.Math.toDegrees(carto.longitude).toFixed(5);
     }
 
-    document.getElementById('throttle-fill').style.width = (aircraft.throttle*100) + '%';
+    document.getElementById('throttle-fill').style.width = (aircraft.throttle * 100) + '%';
 }
 
 // Main loop
@@ -362,7 +337,6 @@ function tick(now) {
     updateCamera();
     updateHUD();
 
-    // FPS
     frameCount++;
     if (now - fpsTime > 1000) {
         document.getElementById('fps').textContent = frameCount + ' FPS';
@@ -374,18 +348,4 @@ function tick(now) {
 }
 requestAnimationFrame(tick);
 
-// Start at Hong Kong with slight speed
-aircraft.velocity = new Cesium.Cartesian3(40, 0, 0); // ~80 knots initial
-
-// Set initial camera
-viewer.camera.flyTo({
-    destination: Cesium.Cartesian3.fromDegrees(113.918480, 22.308046, 500),
-    orientation: {
-        heading: Cesium.Math.toRadians(90),
-        pitch: Cesium.Math.toRadians(-20),
-        roll: 0
-    },
-    duration: 2
-});
-
-console.log('UltraRealFlightSim loaded - Real Earth ready. Replace Cesium Ion token for best imagery quality.');
+console.log('UltraRealFlightSim ready - optimized for iPad & GitHub Pages');
