@@ -13,268 +13,208 @@
             touch-action: none;
         }
 
-        /* ===== MAIN MENU ===== */
-        #main-menu {
-            position: absolute; inset: 0;
-            background: linear-gradient(180deg, #020617 0%, #0f172a 100%);
-            z-index: 200;
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            color: #e2e8f0;
+        /* ===== MENUS ===== */
+        #main-menu, #free-flight-menu, #gate-menu, #aircraft-select-menu, #coming-soon, #loading {
+            position: absolute; inset: 0; z-index: 200;
+            background: #020617; color: #e2e8f0;
+            display: none; flex-direction: column;
         }
+        #main-menu { display: flex; align-items: center; justify-content: center; }
+        #main-menu.hidden, #free-flight-menu.show, #gate-menu.show, #aircraft-select-menu.show, #coming-soon.show, #loading.show { display: flex; }
         #main-menu.hidden { display: none; }
-        .menu-title {
-            font-size: 32px; font-weight: 700; letter-spacing: 3px;
-            margin-bottom: 8px; color: #7dd3fc;
-        }
-        .menu-sub {
-            font-size: 14px; opacity: 0.6; margin-bottom: 40px;
-        }
-        .menu-btn {
-            width: 280px; padding: 16px;
-            margin: 8px 0;
-            background: rgba(14, 165, 233, 0.15);
-            border: 1px solid rgba(125, 211, 252, 0.4);
-            color: #e0f2fe;
-            font-size: 17px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: 0.15s;
-            text-align: center;
-        }
-        .menu-btn:hover, .menu-btn:active {
-            background: rgba(14, 165, 233, 0.35);
-            border-color: #7dd3fc;
-        }
-        .menu-btn.disabled {
-            opacity: 0.4; cursor: not-allowed;
-        }
 
-        /* ===== FREE FLIGHT SELECT ===== */
-        #free-flight-menu {
-            position: absolute; inset: 0;
-            background: #020617;
-            z-index: 190;
-            display: none;
-            flex-direction: column;
-            color: #e2e8f0;
-            overflow-y: auto;
+        .menu-title { font-size: 28px; font-weight: 700; letter-spacing: 2px; color: #7dd3fc; margin-bottom: 6px; }
+        .menu-sub { font-size: 13px; opacity: 0.55; margin-bottom: 32px; }
+        .menu-btn {
+            width: 260px; padding: 14px; margin: 7px 0;
+            background: rgba(14,165,233,0.12);
+            border: 1px solid rgba(125,211,252,0.35);
+            color: #e0f2fe; font-size: 16px; border-radius: 8px;
+            cursor: pointer; text-align: center;
         }
-        #free-flight-menu.show { display: flex; }
+        .menu-btn:hover { background: rgba(14,165,233,0.3); }
+
         .ff-header {
-            padding: 16px 20px;
-            background: #0f172a;
-            display: flex; align-items: center; gap: 16px;
+            padding: 14px 18px; background: #0f172a;
+            display: flex; align-items: center; gap: 14px;
             border-bottom: 1px solid #1e293b;
         }
         .ff-header button {
-            background: rgba(125,211,252,0.15);
-            border: 1px solid rgba(125,211,252,0.4);
-            color: #7dd3fc;
-            padding: 8px 14px;
-            border-radius: 6px;
-            cursor: pointer;
+            background: rgba(125,211,252,0.12);
+            border: 1px solid rgba(125,211,252,0.35);
+            color: #7dd3fc; padding: 7px 12px; border-radius: 6px; cursor: pointer;
         }
-        .airport-list {
-            flex: 1; padding: 12px;
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 10px;
-            overflow-y: auto;
+        .airport-list, .gate-list, .ac-grid {
+            flex: 1; padding: 12px; overflow-y: auto;
+            display: grid; gap: 10px;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
         }
-        .airport-card {
-            background: #0f172a;
-            border: 1px solid #1e293b;
-            border-radius: 8px;
-            padding: 14px;
-            cursor: pointer;
+        .airport-card, .gate-card, .ac-card {
+            background: #0f172a; border: 1px solid #1e293b;
+            border-radius: 8px; padding: 14px; cursor: pointer;
         }
-        .airport-card:hover { border-color: #38bdf8; }
-        .airport-card .icao { font-size: 18px; font-weight: 700; color: #7dd3fc; }
-        .airport-card .name { font-size: 13px; opacity: 0.8; margin-top: 2px; }
-        .airport-card .loc { font-size: 12px; opacity: 0.5; margin-top: 4px; }
+        .airport-card:hover, .gate-card:hover, .ac-card:hover { border-color: #38bdf8; }
+        .icao { font-size: 17px; font-weight: 700; color: #7dd3fc; }
+        .name { font-size: 13px; opacity: 0.8; margin-top: 2px; }
 
-        /* Aircraft select after airport */
-        #aircraft-select-menu {
-            position: absolute; inset: 0;
-            background: #020617;
-            z-index: 185;
-            display: none;
-            flex-direction: column;
-            color: #e2e8f0;
-        }
-        #aircraft-select-menu.show { display: flex; }
-        .ac-grid {
-            flex: 1; padding: 16px;
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 12px;
-            overflow-y: auto;
-        }
-        .ac-card {
-            background: #0f172a;
-            border: 1px solid #1e293b;
-            border-radius: 8px;
-            padding: 16px;
-            text-align: center;
-            cursor: pointer;
-        }
-        .ac-card:hover { border-color: #38bdf8; }
-        .ac-card .ac-title { font-size: 16px; font-weight: 600; color: #7dd3fc; }
-
-        /* Coming soon overlay */
-        #coming-soon {
-            position: absolute; inset: 0;
-            background: rgba(2,6,23,0.92);
-            z-index: 210;
-            display: none;
-            flex-direction: column;
-            align-items: center; justify-content: center;
-            color: #e2e8f0;
-        }
-        #coming-soon.show { display: flex; }
-        #coming-soon button {
-            margin-top: 20px;
-            padding: 12px 28px;
-            background: rgba(14,165,233,0.2);
-            border: 1px solid #38bdf8;
-            color: #7dd3fc;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 15px;
-        }
-
-        /* ===== FLIGHT HUD (compact) ===== */
+        /* ===== FLIGHT HUD - Project Flight style ===== */
         #hud {
-            position: absolute; inset: 0;
-            pointer-events: none; z-index: 20;
-            color: #e8f4ff;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.85);
-            display: none;
+            position: absolute; inset: 0; pointer-events: none; z-index: 20;
+            color: #e8f4ff; display: none;
         }
         #hud.show { display: block; }
 
-        .panel {
-            position: absolute;
-            background: rgba(6, 14, 26, 0.82);
-            border: 1px solid rgba(100, 170, 255, 0.3);
-            border-radius: 5px;
-            padding: 8px 11px;
-            font-size: 12px;
-            line-height: 1.4;
+        /* Top heading bar */
+        #heading-bar {
+            position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+            background: rgba(6,14,26,0.85);
+            border: 1px solid rgba(100,170,255,0.3);
+            border-radius: 6px; padding: 6px 18px;
+            font-size: 15px; font-weight: 600;
+            letter-spacing: 1px;
         }
-        .panel span { color: #7dd3fc; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-        #left-panel { top: 12px; left: 12px; min-width: 130px; }
-        #right-panel { top: 12px; right: 12px; min-width: 120px; text-align: right; }
+        /* Left instruments + throttle (PF style) */
+        #left-stack {
+            position: absolute; top: 50px; left: 12px;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .inst-box {
+            background: rgba(6,14,26,0.85);
+            border: 1px solid rgba(100,170,255,0.3);
+            border-radius: 6px; padding: 8px 12px;
+            font-size: 13px; min-width: 110px;
+        }
+        .inst-box span { color: #7dd3fc; font-weight: 700; }
 
-        #throttle-bar {
-            position: absolute;
-            bottom: 14px; left: 50%;
-            transform: translateX(-50%);
-            width: 180px; height: 8px;
-            background: rgba(0,0,0,0.55);
+        /* Throttle vertical next to altitude */
+        #throttle-vert {
+            width: 18px; height: 90px;
+            background: rgba(0,0,0,0.5);
             border: 1px solid rgba(100,170,255,0.35);
-            border-radius: 3px;
+            border-radius: 4px; position: relative;
+            margin-top: 4px;
+        }
+        #throttle-fill-v {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: linear-gradient(0deg, #0284c7, #38bdf8);
+            height: 0%;
+        }
+
+        /* Flaps / Spoilers (PF style) */
+        #flaps-spoilers {
+            position: absolute; top: 50px; right: 12px;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .fs-box {
+            background: rgba(6,14,26,0.85);
+            border: 1px solid rgba(100,170,255,0.3);
+            border-radius: 6px; padding: 8px 12px;
+            font-size: 12px; min-width: 100px; text-align: center;
+        }
+        .fs-box .label { opacity: 0.7; font-size: 11px; }
+        .fs-box .value { color: #7dd3fc; font-weight: 700; font-size: 14px; margin-top: 2px; }
+
+        /* Mini map */
+        #minimap {
+            position: absolute; bottom: 14px; left: 14px;
+            width: 140px; height: 140px;
+            background: rgba(6,14,26,0.9);
+            border: 1px solid rgba(100,170,255,0.35);
+            border-radius: 8px;
             overflow: hidden;
-        }
-        #throttle-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #0284c7, #38bdf8);
-            width: 0%;
-        }
-
-        #cam-label {
-            position: absolute;
-            bottom: 14px; left: 14px;
-            font-size: 11px;
-            background: rgba(6,14,26,0.75);
-            padding: 4px 8px;
-            border-radius: 3px;
-            border: 1px solid rgba(100,170,255,0.25);
-        }
-
-        #help-btn {
-            position: absolute;
-            bottom: 14px; right: 14px;
-            background: rgba(6,14,26,0.8);
-            border: 1px solid rgba(100,170,255,0.35);
-            color: #7dd3fc;
-            padding: 6px 10px;
-            border-radius: 4px;
-            font-size: 12px;
-            cursor: pointer;
             pointer-events: auto;
+            cursor: pointer;
+        }
+        #minimap-inner {
+            width: 100%; height: 100%;
+            background: #0f172a;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; opacity: 0.7;
+        }
+
+        /* Bottom right controls help */
+        #help-btn {
+            position: absolute; bottom: 14px; right: 14px;
+            background: rgba(6,14,26,0.85);
+            border: 1px solid rgba(100,170,255,0.35);
+            color: #7dd3fc; padding: 6px 12px; border-radius: 5px;
+            font-size: 12px; cursor: pointer; pointer-events: auto;
         }
         #help-panel {
-            position: absolute;
-            bottom: 50px; right: 14px;
-            width: 200px;
-            font-size: 11px;
-            display: none;
-            pointer-events: auto;
+            position: absolute; bottom: 50px; right: 14px;
+            width: 220px; background: rgba(6,14,26,0.92);
+            border: 1px solid rgba(100,170,255,0.3);
+            border-radius: 6px; padding: 10px 12px;
+            font-size: 11px; display: none; pointer-events: auto;
         }
         #help-panel.show { display: block; }
 
-        #fps {
-            position: absolute;
-            top: 4px; left: 50%;
-            transform: translateX(-50%);
-            font-size: 10px; opacity: 0.45;
+        #cam-label {
+            position: absolute; bottom: 14px; left: 170px;
+            background: rgba(6,14,26,0.8);
+            border: 1px solid rgba(100,170,255,0.25);
+            padding: 4px 8px; border-radius: 4px; font-size: 11px;
         }
 
-        #loading {
-            position: absolute; inset: 0;
-            background: #020617;
-            color: #7dd3fc;
-            display: none;
-            flex-direction: column;
-            align-items: center; justify-content: center;
-            z-index: 150;
+        #parking-indicator {
+            position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
+            background: rgba(220, 38, 38, 0.85);
+            color: white; padding: 4px 14px; border-radius: 4px;
+            font-size: 12px; font-weight: 700; display: none;
         }
-        #loading.show { display: flex; }
+        #parking-indicator.show { display: block; }
+
+        #fps { position: absolute; top: 8px; right: 12px; font-size: 10px; opacity: 0.45; }
     </style>
 </head>
 <body>
     <!-- MAIN MENU -->
     <div id="main-menu">
         <div class="menu-title">ULTRAREAL FLIGHT SIM</div>
-        <div class="menu-sub">Real Earth • Ultra Detail</div>
+        <div class="menu-sub">Real Earth • Detail First</div>
         <div class="menu-btn" id="btn-free">Free Flight</div>
         <div class="menu-btn" id="btn-jobs">Jobs</div>
         <div class="menu-btn" id="btn-atc">Air Traffic Control</div>
         <div class="menu-btn" id="btn-train">Flight Training</div>
     </div>
 
-    <!-- FREE FLIGHT - AIRPORT SELECT -->
+    <!-- AIRPORT SELECT -->
     <div id="free-flight-menu">
         <div class="ff-header">
             <button id="ff-back">← Back</button>
-            <div style="font-size:18px;font-weight:600">Select Airport</div>
+            <div style="font-size:17px;font-weight:600">Select Airport</div>
         </div>
         <div class="airport-list" id="airport-list"></div>
+    </div>
+
+    <!-- GATE SELECT -->
+    <div id="gate-menu">
+        <div class="ff-header">
+            <button id="gate-back">← Back</button>
+            <div style="font-size:17px;font-weight:600">Select Gate</div>
+        </div>
+        <div class="gate-list" id="gate-list"></div>
     </div>
 
     <!-- AIRCRAFT SELECT -->
     <div id="aircraft-select-menu">
         <div class="ff-header">
             <button id="ac-back">← Back</button>
-            <div style="font-size:18px;font-weight:600">Select Aircraft</div>
+            <div style="font-size:17px;font-weight:600">Select Aircraft</div>
         </div>
         <div class="ac-grid" id="ac-grid"></div>
     </div>
 
     <!-- COMING SOON -->
-    <div id="coming-soon">
-        <div style="font-size:22px;margin-bottom:8px">Feature Coming Soon</div>
-        <div style="opacity:0.6;margin-bottom:8px" id="coming-text">This feature is not available yet.</div>
-        <button id="coming-back">Back to Menu</button>
+    <div id="coming-soon" style="align-items:center;justify-content:center;">
+        <div style="font-size:20px;margin-bottom:8px">Feature Coming Soon</div>
+        <div style="opacity:0.6" id="coming-text">This feature is not available yet.</div>
+        <button class="menu-btn" id="coming-back" style="margin-top:20px;width:auto;padding:10px 24px;">Back to Menu</button>
     </div>
 
-    <!-- LOADING -->
-    <div id="loading">
-        <div style="font-size:20px;margin-bottom:10px">Loading World...</div>
-        <div style="opacity:0.6">Preparing real Earth terrain</div>
+    <div id="loading" style="align-items:center;justify-content:center;">
+        <div style="font-size:18px">Loading World...</div>
     </div>
 
     <div id="cesiumContainer"></div>
@@ -282,32 +222,59 @@
     <!-- FLIGHT HUD -->
     <div id="hud">
         <div id="fps">-- FPS</div>
-        <div id="left-panel" class="panel">
-            <div>IAS <span id="ias">000</span> kts</div>
-            <div>ALT <span id="alt">00000</span> ft</div>
-            <div>VS  <span id="vs"> 0000</span> fpm</div>
-            <div>HDG <span id="hdg">000</span>°</div>
+        <div id="heading-bar">HDG <span id="hdg">090</span>°</div>
+        <div id="parking-indicator">PARKING BRAKE</div>
+
+        <div id="left-stack">
+            <div class="inst-box">IAS <span id="ias">000</span> kts</div>
+            <div class="inst-box">
+                ALT <span id="alt">00000</span> ft
+                <div id="throttle-vert"><div id="throttle-fill-v"></div></div>
+                <div style="font-size:11px;margin-top:2px">THR <span id="throt">0</span>%</div>
+            </div>
+            <div class="inst-box">VS <span id="vs">0</span> fpm</div>
+            <div class="inst-box">GEAR <span id="gear">DN</span></div>
         </div>
-        <div id="right-panel" class="panel">
-            <div>PITCH <span id="pitch">+0.0</span>°</div>
-            <div>BANK  <span id="bank">+0.0</span>°</div>
-            <div>THR   <span id="throt">0</span>%</div>
-            <div>FLAPS <span id="flaps">0</span>°</div>
-            <div>GEAR  <span id="gear">DN</span></div>
+
+        <div id="flaps-spoilers">
+            <div class="fs-box">
+                <div class="label">FLAPS</div>
+                <div class="value" id="flaps-display">UP</div>
+            </div>
+            <div class="fs-box">
+                <div class="label">SPOILERS</div>
+                <div class="value" id="spoilers-display">RET</div>
+            </div>
+            <div class="fs-box">
+                <div class="label">PITCH</div>
+                <div class="value" id="pitch">+0.0°</div>
+            </div>
+            <div class="fs-box">
+                <div class="label">BANK</div>
+                <div class="value" id="bank">+0.0°</div>
+            </div>
         </div>
+
+        <div id="minimap">
+            <div id="minimap-inner">MINI MAP<br>(M to expand)</div>
+        </div>
+
         <div id="cam-label">CAM: CHASE</div>
-        <div id="throttle-bar"><div id="throttle-fill"></div></div>
         <div id="help-btn">CONTROLS</div>
-        <div id="help-panel" class="panel">
-            <b>CONTROLS</b><br>
-            W/S or ↑↓ — Pitch<br>
-            A/D or ←→ — Roll<br>
-            Q / E — Yaw<br>
-            R / F — Throttle<br>
-            G — Gear &nbsp; V — Flaps<br>
-            C — Camera<br>
-            H — Hide HUD<br>
-            ESC — Main Menu
+        <div id="help-panel">
+            <b>PROJECT FLIGHT CONTROLS</b><br>
+            W / S — Throttle Up / Down<br>
+            T — Max Throttle &nbsp; Q — Idle<br>
+            Mouse — Pitch & Bank<br>
+            Z / X / C — Rudder L / Ctr / R<br>
+            F — Cycle Flaps<br>
+            R — Cycle Spoilers<br>
+            G — Gear &nbsp; L — Lights<br>
+            B (hold) — Wheel Brakes<br>
+            Space — Parking Brake<br>
+            P — Pushback<br>
+            C — Camera &nbsp; M — Minimap<br>
+            Esc — Menu
         </div>
     </div>
 
