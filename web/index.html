@@ -2,92 +2,160 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UltraRealFlightSim - Real Earth Flight Simulator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UltraRealFlightSim - Real Earth</title>
     <script src="https://cesium.com/downloads/cesiumjs/releases/1.125/Build/Cesium/Cesium.js"></script>
     <link href="https://cesium.com/downloads/cesiumjs/releases/1.125/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
     <style>
         html, body, #cesiumContainer {
             width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden;
             background: #000;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            touch-action: none;
         }
+
+        /* ===== MSFS-inspired HUD ===== */
         #hud {
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
             pointer-events: none;
-            z-index: 10;
-            color: #0f0;
-            text-shadow: 0 0 4px #000, 0 0 8px #000;
+            z-index: 20;
+            color: #e8f4ff;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.9);
         }
+
         .hud-panel {
             position: absolute;
-            background: rgba(0, 20, 0, 0.65);
-            border: 1px solid #0f0;
-            border-radius: 4px;
-            padding: 8px 12px;
+            background: rgba(8, 18, 32, 0.78);
+            border: 1px solid rgba(120, 180, 255, 0.35);
+            border-radius: 6px;
+            padding: 10px 14px;
             font-size: 13px;
-            line-height: 1.4;
+            line-height: 1.45;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
         }
-        #speed-panel { top: 20px; left: 20px; min-width: 180px; }
-        #attitude-panel { top: 20px; right: 20px; min-width: 160px; text-align: right; }
-        #nav-panel { bottom: 80px; left: 20px; min-width: 220px; }
+
+        .hud-panel span {
+            color: #7dd3fc;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #speed-panel { top: 16px; left: 16px; min-width: 170px; }
+        #attitude-panel { top: 16px; right: 16px; min-width: 150px; text-align: right; }
+        #nav-panel { bottom: 90px; left: 16px; min-width: 200px; }
+        #aircraft-panel {
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            min-width: 220px;
+            font-size: 14px;
+            pointer-events: auto;
+        }
+
         #controls-help {
-            bottom: 20px; right: 20px;
+            bottom: 16px; right: 16px;
             font-size: 11px;
-            opacity: 0.85;
-            max-width: 280px;
+            opacity: 0.9;
+            max-width: 260px;
+            line-height: 1.5;
         }
+
         #crosshair {
             position: absolute;
             top: 50%; left: 50%;
-            width: 40px; height: 40px;
-            margin: -20px 0 0 -20px;
-            border: 1px solid rgba(0,255,0,0.6);
+            width: 36px; height: 36px;
+            margin: -18px 0 0 -18px;
+            border: 1px solid rgba(125, 211, 252, 0.5);
             border-radius: 50%;
+            opacity: 0.7;
         }
         #crosshair::before, #crosshair::after {
             content: '';
             position: absolute;
-            background: rgba(0,255,0,0.7);
+            background: rgba(125, 211, 252, 0.7);
         }
-        #crosshair::before { width: 2px; height: 12px; top: 14px; left: 19px; }
-        #crosshair::after { width: 12px; height: 2px; top: 19px; left: 14px; }
-        #loading {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: #000;
-            color: #0f0;
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            z-index: 100;
-            font-size: 18px;
-        }
-        #loading.hidden { display: none; }
-        .title { font-size: 28px; margin-bottom: 10px; letter-spacing: 2px; }
-        .subtitle { font-size: 14px; opacity: 0.7; margin-bottom: 30px; }
+        #crosshair::before { width: 2px; height: 10px; top: 13px; left: 17px; }
+        #crosshair::after { width: 10px; height: 2px; top: 17px; left: 13px; }
+
         #throttle-bar {
             position: absolute;
-            bottom: 20px; left: 50%;
+            bottom: 18px; left: 50%;
             transform: translateX(-50%);
-            width: 200px; height: 12px;
-            background: rgba(0,0,0,0.6);
-            border: 1px solid #0f0;
+            width: 220px; height: 10px;
+            background: rgba(0,0,0,0.55);
+            border: 1px solid rgba(120,180,255,0.4);
+            border-radius: 4px;
+            overflow: hidden;
         }
         #throttle-fill {
             height: 100%;
-            background: linear-gradient(90deg, #0a0, #0f0);
-            width: 30%;
-            transition: width 0.05s;
+            background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+            width: 35%;
+            transition: width 0.06s linear;
         }
-        #fps { position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-               font-size: 11px; opacity: 0.6; }
+
+        #fps {
+            position: absolute;
+            top: 6px; left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            opacity: 0.55;
+            letter-spacing: 0.5px;
+        }
+
+        /* Aircraft selector buttons */
+        #aircraft-select {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+        .ac-btn {
+            background: rgba(14, 165, 233, 0.15);
+            border: 1px solid rgba(125, 211, 252, 0.4);
+            color: #e0f2fe;
+            padding: 4px 9px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: all 0.15s;
+        }
+        .ac-btn:hover, .ac-btn.active {
+            background: rgba(14, 165, 233, 0.45);
+            border-color: #7dd3fc;
+        }
+
+        #loading {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #020617;
+            color: #7dd3fc;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            z-index: 100;
+            font-size: 17px;
+        }
+        #loading.hidden { display: none; }
+        .title { font-size: 26px; margin-bottom: 8px; letter-spacing: 3px; font-weight: 600; }
+        .subtitle { font-size: 13px; opacity: 0.65; margin-bottom: 28px; }
+
+        #camera-mode {
+            position: absolute;
+            bottom: 90px; right: 16px;
+            font-size: 12px;
+            opacity: 0.85;
+        }
     </style>
 </head>
 <body>
     <div id="loading">
         <div class="title">ULTRAREAL FLIGHT SIM</div>
         <div class="subtitle">Real-World Earth • Ultra Detail • Microsoft Flight Simulator Class</div>
-        <div>Loading Cesium World Terrain & Imagery...</div>
+        <div>Loading high-detail terrain & imagery...</div>
     </div>
 
     <div id="cesiumContainer"></div>
@@ -96,37 +164,54 @@
         <div id="fps">-- FPS</div>
         <div id="crosshair"></div>
 
+        <div id="aircraft-panel" class="hud-panel">
+            <div id="current-aircraft">Boeing 737-800</div>
+            <div id="aircraft-select">
+                <button class="ac-btn active" data-ac="b737">B737</button>
+                <button class="ac-btn" data-ac="b777">B777</button>
+                <button class="ac-btn" data-ac="b747">B747</button>
+                <button class="ac-btn" data-ac="a320">A320</button>
+                <button class="ac-btn" data-ac="a321">A321</button>
+                <button class="ac-btn" data-ac="a380">A380</button>
+            </div>
+        </div>
+
         <div id="speed-panel" class="hud-panel">
             <div>IAS <span id="ias">000</span> kts</div>
             <div>GS  <span id="gs">000</span> kts</div>
             <div>ALT <span id="alt">00000</span> ft</div>
-            <div>VS  <span id="vs">0000</span> fpm</div>
+            <div>VS  <span id="vs"> 0000</span> fpm</div>
             <div>HDG <span id="hdg">000</span>°</div>
         </div>
 
         <div id="attitude-panel" class="hud-panel">
             <div>PITCH <span id="pitch">+00.0</span>°</div>
             <div>BANK  <span id="bank">+00.0</span>°</div>
-            <div>THROT <span id="throt">30</span>%</div>
+            <div>THROT <span id="throt">35</span>%</div>
             <div>FLAPS <span id="flaps">0</span>°</div>
             <div>GEAR  <span id="gear">DOWN</span></div>
         </div>
 
         <div id="nav-panel" class="hud-panel">
-            <div>LAT <span id="lat">00.00000</span></div>
-            <div>LON <span id="lon">000.00000</span></div>
-            <div>LOC <span id="loc">---</span></div>
+            <div>LAT <span id="lat">22.30805</span></div>
+            <div>LON <span id="lon">113.91848</span></div>
+            <div>LOC <span id="loc">VHHH</span></div>
+        </div>
+
+        <div id="camera-mode" class="hud-panel">
+            CAMERA: <span id="cam-label">CHASE</span>
         </div>
 
         <div id="controls-help" class="hud-panel">
-            <b>CONTROLS</b><br>
-            W/S or ↑↓ : Pitch<br>
-            A/D or ←→ : Roll<br>
-            Q/E : Yaw<br>
-            R/F : Throttle<br>
-            G : Gear &nbsp; V : Flaps<br>
-            C : Camera &nbsp; H : Hide HUD<br>
-            Mouse drag : Look around
+            <b>CONTROLS (MSFS style)</b><br>
+            W / S or ↑↓ : Pitch<br>
+            A / D or ←→ : Roll<br>
+            Q / E : Yaw (rudder)<br>
+            R / F : Throttle<br>
+            G : Gear &nbsp;&nbsp; V : Flaps<br>
+            C : Camera cycle<br>
+            H : Toggle HUD<br>
+            Drag : Look around
         </div>
 
         <div id="throttle-bar"><div id="throttle-fill"></div></div>
