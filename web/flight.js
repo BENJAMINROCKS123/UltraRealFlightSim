@@ -1,238 +1,277 @@
-// UltraRealFlightSim - Real Earth Browser Prototype
-// Detail-first | Visible aircraft | Multi-airliner | MSFS-style HUD & controls
+// UltraRealFlightSim - Visible detailed aircraft + compact collapsible HUD
+// Detail-first priority
 
 Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6Im0wQ1FqSnp2Mmk1OExwQ2siLCJqdGkiOiI0MzkyZWRkMy03ZjViLTQ2YzYtOGYzNy1hZDViNjg2MzRiNjYiLCJpZCI6NTcxMzMzLCJzdWIiOiJYQ2hhbXBpb242NyIsImlzcyI6Imh0dHBzOi8vYXBpLmNlc2l1bS5jb20iLCJhdWQiOiJVbHRyYVJlYWxGbGlnaHRTaW0tR3JvayIsImlhdCI6MTc5NzY2NDIxMH0.2h6h9tqDE9w8j3zk53OVt8kvk0LXH_QpG003aYzFRW4';
 
-// ===================== AIRCRAFT DATABASE (detailed performance) =====================
+// ===================== DETAILED AIRCRAFT DATABASE =====================
 const AIRCRAFT_DB = {
     b737: {
         name: 'Boeing 737-800',
-        mass: 70000,          // kg approx MTOW class
+        short: 'B737-800',
+        mass: 70000,
         wingArea: 125,
         wingspan: 35.8,
-        cl0: 0.28,
-        cla: 5.0,
-        cd0: 0.021,
-        oswald: 0.80,
-        maxThrust: 240000,    // dual CFM56 class (N)
-        pitchRateMax: 0.55,
-        rollRateMax: 0.85,
-        yawRateMax: 0.35,
-        cruiseSpeed: 230,     // m/s ~447 kts
-        color: Cesium.Color.fromCssColorString('#c0c8d4'),
+        length: 39.5,
+        cl0: 0.28, cla: 5.0, cd0: 0.021, oswald: 0.80,
+        maxThrust: 240000,
+        pitchRateMax: 0.55, rollRateMax: 0.85, yawRateMax: 0.35,
+        // Livery colors
+        fuselage: Cesium.Color.fromCssColorString('#e8eef5'),
+        wings: Cesium.Color.fromCssColorString('#d0d8e4'),
+        engines: Cesium.Color.fromCssColorString('#4a5568'),
+        accent: Cesium.Color.fromCssColorString('#1e3a5f'),
         scale: 1.0
     },
     b777: {
         name: 'Boeing 777-300ER',
-        mass: 250000,
-        wingArea: 428,
-        wingspan: 64.8,
-        cl0: 0.30,
-        cla: 5.2,
-        cd0: 0.019,
-        oswald: 0.82,
+        short: 'B777-300ER',
+        mass: 250000, wingArea: 428, wingspan: 64.8, length: 73.9,
+        cl0: 0.30, cla: 5.2, cd0: 0.019, oswald: 0.82,
         maxThrust: 700000,
-        pitchRateMax: 0.40,
-        rollRateMax: 0.55,
-        yawRateMax: 0.25,
-        cruiseSpeed: 250,
-        color: Cesium.Color.fromCssColorString('#d0d6e0'),
-        scale: 1.6
+        pitchRateMax: 0.40, rollRateMax: 0.55, yawRateMax: 0.25,
+        fuselage: Cesium.Color.fromCssColorString('#f0f4f8'),
+        wings: Cesium.Color.fromCssColorString('#dde3ec'),
+        engines: Cesium.Color.fromCssColorString('#2d3748'),
+        accent: Cesium.Color.fromCssColorString('#1a365d'),
+        scale: 1.85
     },
     b747: {
         name: 'Boeing 747-8',
-        mass: 340000,
-        wingArea: 554,
-        wingspan: 68.4,
-        cl0: 0.32,
-        cla: 5.0,
-        cd0: 0.020,
-        oswald: 0.81,
+        short: 'B747-8',
+        mass: 340000, wingArea: 554, wingspan: 68.4, length: 76.3,
+        cl0: 0.32, cla: 5.0, cd0: 0.020, oswald: 0.81,
         maxThrust: 1100000,
-        pitchRateMax: 0.32,
-        rollRateMax: 0.45,
-        yawRateMax: 0.20,
-        cruiseSpeed: 255,
-        color: Cesium.Color.fromCssColorString('#e8ecf2'),
-        scale: 1.9
+        pitchRateMax: 0.32, rollRateMax: 0.45, yawRateMax: 0.20,
+        fuselage: Cesium.Color.fromCssColorString('#f8fafc'),
+        wings: Cesium.Color.fromCssColorString('#e2e8f0'),
+        engines: Cesium.Color.fromCssColorString('#1a202c'),
+        accent: Cesium.Color.fromCssColorString('#2b6cb0'),
+        scale: 2.1
     },
     a320: {
         name: 'Airbus A320neo',
-        mass: 72000,
-        wingArea: 122,
-        wingspan: 35.8,
-        cl0: 0.29,
-        cla: 5.1,
-        cd0: 0.020,
-        oswald: 0.81,
+        short: 'A320neo',
+        mass: 72000, wingArea: 122, wingspan: 35.8, length: 37.6,
+        cl0: 0.29, cla: 5.1, cd0: 0.020, oswald: 0.81,
         maxThrust: 240000,
-        pitchRateMax: 0.58,
-        rollRateMax: 0.90,
-        yawRateMax: 0.36,
-        cruiseSpeed: 230,
-        color: Cesium.Color.fromCssColorString('#b8c4d4'),
-        scale: 1.0
+        pitchRateMax: 0.58, rollRateMax: 0.90, yawRateMax: 0.36,
+        fuselage: Cesium.Color.fromCssColorString('#edf2f7'),
+        wings: Cesium.Color.fromCssColorString('#cbd5e0'),
+        engines: Cesium.Color.fromCssColorString('#4a5568'),
+        accent: Cesium.Color.fromCssColorString('#2c5282'),
+        scale: 0.95
     },
     a321: {
         name: 'Airbus A321neo',
-        mass: 89000,
-        wingArea: 122,
-        wingspan: 35.8,
-        cl0: 0.30,
-        cla: 5.0,
-        cd0: 0.021,
-        oswald: 0.80,
+        short: 'A321neo',
+        mass: 89000, wingArea: 122, wingspan: 35.8, length: 44.5,
+        cl0: 0.30, cla: 5.0, cd0: 0.021, oswald: 0.80,
         maxThrust: 280000,
-        pitchRateMax: 0.50,
-        rollRateMax: 0.78,
-        yawRateMax: 0.32,
-        cruiseSpeed: 230,
-        color: Cesium.Color.fromCssColorString('#a8b8cc'),
-        scale: 1.15
+        pitchRateMax: 0.50, rollRateMax: 0.78, yawRateMax: 0.32,
+        fuselage: Cesium.Color.fromCssColorString('#e2e8f0'),
+        wings: Cesium.Color.fromCssColorString('#a0aec0'),
+        engines: Cesium.Color.fromCssColorString('#2d3748'),
+        accent: Cesium.Color.fromCssColorString('#2b6cb0'),
+        scale: 1.12
     },
     a380: {
         name: 'Airbus A380-800',
-        mass: 510000,
-        wingArea: 845,
-        wingspan: 79.8,
-        cl0: 0.33,
-        cla: 5.3,
-        cd0: 0.018,
-        oswald: 0.83,
+        short: 'A380-800',
+        mass: 510000, wingArea: 845, wingspan: 79.8, length: 72.7,
+        cl0: 0.33, cla: 5.3, cd0: 0.018, oswald: 0.83,
         maxThrust: 1400000,
-        pitchRateMax: 0.28,
-        rollRateMax: 0.38,
-        yawRateMax: 0.18,
-        cruiseSpeed: 260,
-        color: Cesium.Color.fromCssColorString('#f0f4f8'),
-        scale: 2.3
+        pitchRateMax: 0.28, rollRateMax: 0.38, yawRateMax: 0.18,
+        fuselage: Cesium.Color.fromCssColorString('#f7fafc'),
+        wings: Cesium.Color.fromCssColorString('#edf2f7'),
+        engines: Cesium.Color.fromCssColorString('#1a202c'),
+        accent: Cesium.Color.fromCssColorString('#2c5282'),
+        scale: 2.4
     }
 };
 
 // ===================== VIEWER =====================
 const viewer = new Cesium.Viewer('cesiumContainer', {
-    terrain: Cesium.Terrain.fromWorldTerrain({
-        requestVertexNormals: false,
-        requestWaterMask: false
-    }),
-    baseLayer: Cesium.ImageryLayer.fromWorldImagery({
-        style: Cesium.IonWorldImageryStyle.AERIAL
-    }),
-    animation: false,
-    timeline: false,
-    baseLayerPicker: false,
-    geocoder: true,
-    homeButton: false,
-    sceneModePicker: false,
-    navigationHelpButton: false,
-    fullscreenButton: true,
-    vrButton: false,
-    infoBox: false,
-    selectionIndicator: false,
-    shadows: false,
-    shouldAnimate: true
+    terrain: Cesium.Terrain.fromWorldTerrain({ requestVertexNormals: false, requestWaterMask: false }),
+    baseLayer: Cesium.ImageryLayer.fromWorldImagery({ style: Cesium.IonWorldImageryStyle.AERIAL }),
+    animation: false, timeline: false, baseLayerPicker: false, geocoder: true,
+    homeButton: false, sceneModePicker: false, navigationHelpButton: false,
+    fullscreenButton: true, vrButton: false, infoBox: false, selectionIndicator: false,
+    shadows: false, shouldAnimate: true
 });
 
 viewer.scene.globe.depthTestAgainstTerrain = true;
 viewer.scene.globe.enableLighting = true;
 viewer.scene.fog.enabled = true;
-viewer.scene.fog.density = 0.00022;
+viewer.scene.fog.density = 0.0002;
 viewer.scene.skyAtmosphere.show = true;
-viewer.scene.globe.maximumScreenSpaceError = 1.8;
-viewer.resolutionScale = Math.min(window.devicePixelRatio || 1.0, 1.5);
-viewer.scene.globe.tileCacheSize = 120;
+viewer.scene.globe.maximumScreenSpaceError = 1.7;
+viewer.resolutionScale = Math.min(window.devicePixelRatio || 1, 1.5);
 
-// Loading screen
+// Loading
 const loadingEl = document.getElementById('loading');
 let loadingHidden = false;
 function hideLoading() {
     if (loadingHidden) return;
     loadingHidden = true;
-    if (loadingEl) loadingEl.classList.add('hidden');
+    loadingEl?.classList.add('hidden');
 }
-viewer.scene.globe.tileLoadProgressEvent.addEventListener(q => { if (q < 10) hideLoading(); });
-setTimeout(hideLoading, 4000);
+viewer.scene.globe.tileLoadProgressEvent.addEventListener(q => { if (q < 8) hideLoading(); });
+setTimeout(hideLoading, 3500);
 
-// OSM Buildings (delayed)
 setTimeout(async () => {
     try {
-        const buildings = await Cesium.createOsmBuildingsAsync();
-        viewer.scene.primitives.add(buildings);
-    } catch (e) {}
-}, 7000);
+        const b = await Cesium.createOsmBuildingsAsync();
+        viewer.scene.primitives.add(b);
+    } catch(e) {}
+}, 6000);
 
-// ===================== FLIGHT STATE =====================
+// ===================== STATE =====================
 let currentType = 'b737';
 let ac = { ...AIRCRAFT_DB[currentType] };
 
 const state = {
-    position: Cesium.Cartesian3.fromDegrees(113.918480, 22.308046, 80),
-    velocity: new Cesium.Cartesian3(55, 0, 0),
-    orientation: Cesium.Quaternion.IDENTITY.clone(),
-    throttle: 0.40,
-    pitchInput: 0,
-    rollInput: 0,
-    yawInput: 0,
-    flaps: 0,
-    gearDown: true,
-    airspeed: 55,
-    pitch: 0,
-    bank: 0,
-    heading: 90,
-    altitude: 80,
-    verticalSpeed: 0
+    position: Cesium.Cartesian3.fromDegrees(113.918480, 22.308046, 120),
+    velocity: new Cesium.Cartesian3(70, 0, 0),
+    orientation: Cesium.Quaternion.fromHeadingPitchRoll(new Cesium.HeadingPitchRoll(Cesium.Math.toRadians(90), 0, 0)),
+    throttle: 0.45,
+    pitchInput: 0, rollInput: 0, yawInput: 0,
+    flaps: 0, gearDown: true,
+    airspeed: 70, pitch: 0, bank: 0, heading: 90, altitude: 120, verticalSpeed: 0
 };
 
-// Visible aircraft entity (simple but clear airliner shape using boxes)
-const aircraftEntity = viewer.entities.add({
-    name: 'Aircraft',
-    position: state.position,
-    orientation: state.orientation,
-    // Main fuselage
-    box: {
-        dimensions: new Cesium.Cartesian3(4.2, 38, 4.2),
-        material: ac.color.withAlpha(0.95),
-        outline: true,
-        outlineColor: Cesium.Color.BLACK.withAlpha(0.4)
-    }
-});
+// ===================== DETAILED AIRCRAFT MODEL (multi-part) =====================
+// We build a clear, recognizable airliner from multiple boxes so it is ALWAYS visible
 
-// Wings (separate entity for better look)
-const wingEntity = viewer.entities.add({
-    position: state.position,
-    orientation: state.orientation,
-    box: {
-        dimensions: new Cesium.Cartesian3(36, 6.5, 0.7),
-        material: ac.color.withAlpha(0.92),
-        outline: true,
-        outlineColor: Cesium.Color.BLACK.withAlpha(0.3)
-    }
-});
+function createAircraftParts() {
+    // Remove old parts
+    viewer.entities.removeAll();
 
-// Tail
-const tailEntity = viewer.entities.add({
-    position: state.position,
-    orientation: state.orientation,
-    box: {
-        dimensions: new Cesium.Cartesian3(0.6, 5, 9),
-        material: ac.color.withAlpha(0.9)
-    }
-});
+    const s = ac.scale;
 
-function updateAircraftVisuals() {
-    const scale = ac.scale;
-    // Fuselage length roughly scales with type
-    aircraftEntity.box.dimensions = new Cesium.Cartesian3(4.0 * scale, 36 * scale, 4.0 * scale);
-    aircraftEntity.box.material = ac.color.withAlpha(0.95);
+    // 1. Main Fuselage (long tube)
+    const fuselage = viewer.entities.add({
+        position: state.position,
+        orientation: state.orientation,
+        box: {
+            dimensions: new Cesium.Cartesian3(4.8 * s, ac.length * 0.95 * s, 4.8 * s),
+            material: ac.fuselage,
+            outline: true,
+            outlineColor: Cesium.Color.BLACK.withAlpha(0.25)
+        }
+    });
 
-    wingEntity.box.dimensions = new Cesium.Cartesian3(34 * scale, 6 * scale, 0.65 * scale);
-    wingEntity.box.material = ac.color.withAlpha(0.92);
+    // 2. Wings (main)
+    const wings = viewer.entities.add({
+        position: state.position,
+        orientation: state.orientation,
+        box: {
+            dimensions: new Cesium.Cartesian3(ac.wingspan * 0.95 * s, 7.5 * s, 0.85 * s),
+            material: ac.wings,
+            outline: true,
+            outlineColor: Cesium.Color.BLACK.withAlpha(0.2)
+        }
+    });
 
-    tailEntity.box.dimensions = new Cesium.Cartesian3(0.55 * scale, 4.5 * scale, 8 * scale);
-    tailEntity.box.material = ac.color.withAlpha(0.9);
+    // 3. Vertical Stabilizer (tail fin)
+    const vStab = viewer.entities.add({
+        position: state.position,
+        orientation: state.orientation,
+        box: {
+            dimensions: new Cesium.Cartesian3(0.7 * s, 6 * s, 11 * s),
+            material: ac.accent,
+            outline: false
+        }
+    });
+
+    // 4. Horizontal Stabilizer
+    const hStab = viewer.entities.add({
+        position: state.position,
+        orientation: state.orientation,
+        box: {
+            dimensions: new Cesium.Cartesian3(16 * s, 4 * s, 0.55 * s),
+            material: ac.wings
+        }
+    });
+
+    // 5. Left Engine
+    const engL = viewer.entities.add({
+        position: state.position,
+        orientation: state.orientation,
+        box: {
+            dimensions: new Cesium.Cartesian3(2.8 * s, 5.5 * s, 2.8 * s),
+            material: ac.engines
+        }
+    });
+
+    // 6. Right Engine
+    const engR = viewer.entities.add({
+        position: state.position,
+        orientation: state.orientation,
+        box: {
+            dimensions: new Cesium.Cartesian3(2.8 * s, 5.5 * s, 2.8 * s),
+            material: ac.engines
+        }
+    });
+
+    // 7. Nose cone accent
+    const nose = viewer.entities.add({
+        position: state.position,
+        orientation: state.orientation,
+        box: {
+            dimensions: new Cesium.Cartesian3(3.6 * s, 5 * s, 3.6 * s),
+            material: ac.accent.withAlpha(0.9)
+        }
+    });
+
+    return { fuselage, wings, vStab, hStab, engL, engR, nose };
 }
 
-updateAircraftVisuals();
+let parts = createAircraftParts();
+
+// Offset helper so engines and tail sit in correct places relative to fuselage
+function getOffset(localOffset) {
+    const rot = Cesium.Matrix3.fromQuaternion(state.orientation);
+    return Cesium.Matrix3.multiplyByVector(rot, localOffset, new Cesium.Cartesian3());
+}
+
+function syncAircraftParts() {
+    const s = ac.scale;
+    const pos = state.position;
+    const orient = state.orientation;
+
+    // Fuselage at center
+    parts.fuselage.position = pos;
+    parts.fuselage.orientation = orient;
+
+    // Wings at center
+    parts.wings.position = pos;
+    parts.wings.orientation = orient;
+
+    // Vertical stab - toward rear and up
+    const vOffset = getOffset(new Cesium.Cartesian3(0, -ac.length * 0.38 * s, 5.5 * s));
+    parts.vStab.position = Cesium.Cartesian3.add(pos, vOffset, new Cesium.Cartesian3());
+    parts.vStab.orientation = orient;
+
+    // Horizontal stab - rear
+    const hOffset = getOffset(new Cesium.Cartesian3(0, -ac.length * 0.40 * s, 1.5 * s));
+    parts.hStab.position = Cesium.Cartesian3.add(pos, hOffset, new Cesium.Cartesian3());
+    parts.hStab.orientation = orient;
+
+    // Engines under wings
+    const engY = -2.5 * s;
+    const engZ = -2.8 * s;
+    const engXL = getOffset(new Cesium.Cartesian3(-9 * s, engY, engZ));
+    const engXR = getOffset(new Cesium.Cartesian3( 9 * s, engY, engZ));
+    parts.engL.position = Cesium.Cartesian3.add(pos, engXL, new Cesium.Cartesian3());
+    parts.engL.orientation = orient;
+    parts.engR.position = Cesium.Cartesian3.add(pos, engXR, new Cesium.Cartesian3());
+    parts.engR.orientation = orient;
+
+    // Nose slightly forward
+    const noseOff = getOffset(new Cesium.Cartesian3(0, ac.length * 0.42 * s, 0.3 * s));
+    parts.nose.position = Cesium.Cartesian3.add(pos, noseOff, new Cesium.Cartesian3());
+    parts.nose.orientation = orient;
+}
 
 // ===================== INPUT =====================
 const keys = {};
@@ -240,24 +279,18 @@ window.addEventListener('keydown', e => {
     keys[e.code] = true;
     if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
 });
-window.addEventListener('keyup', e => { keys[e.code] = false; });
+window.addEventListener('keyup', e => keys[e.code] = false);
 
-let pointerDown = false, lastX = 0, lastY = 0, lookH = 0, lookV = 0;
-function onDown(e) {
-    pointerDown = true;
-    lastX = e.clientX ?? e.touches?.[0]?.clientX;
-    lastY = e.clientY ?? e.touches?.[0]?.clientY;
-}
-function onUp() { pointerDown = false; }
-function onMove(e) {
-    if (!pointerDown) return;
-    const x = e.clientX ?? e.touches?.[0]?.clientX;
-    const y = e.clientY ?? e.touches?.[0]?.clientY;
-    if (x == null) return;
-    lookH += (x - lastX) * 0.0035;
-    lookV += (y - lastY) * 0.0035;
-    lookV = Cesium.Math.clamp(lookV, -1.0, 1.0);
-    lastX = x; lastY = y;
+let pointerDown = false, lastX=0, lastY=0, lookH=0, lookV=0;
+function onDown(e){ pointerDown=true; lastX=e.clientX??e.touches?.[0]?.clientX; lastY=e.clientY??e.touches?.[0]?.clientY; }
+function onUp(){ pointerDown=false; }
+function onMove(e){
+    if(!pointerDown) return;
+    const x=e.clientX??e.touches?.[0]?.clientX, y=e.clientY??e.touches?.[0]?.clientY;
+    if(x==null) return;
+    lookH += (x-lastX)*0.003; lookV += (y-lastY)*0.003;
+    lookV = Cesium.Math.clamp(lookV, -0.9, 0.9);
+    lastX=x; lastY=y;
 }
 viewer.canvas.addEventListener('mousedown', onDown);
 viewer.canvas.addEventListener('touchstart', onDown, {passive:true});
@@ -266,7 +299,7 @@ window.addEventListener('touchend', onUp);
 window.addEventListener('mousemove', onMove);
 window.addEventListener('touchmove', onMove, {passive:true});
 
-// Aircraft selection buttons
+// UI buttons
 document.querySelectorAll('.ac-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('.ac-btn').forEach(b => b.classList.remove('active'));
@@ -275,148 +308,124 @@ document.querySelectorAll('.ac-btn').forEach(btn => {
     });
 });
 
+document.getElementById('help-btn').addEventListener('click', () => {
+    document.getElementById('help-panel').classList.toggle('show');
+});
+
 function selectAircraft(type) {
     if (!AIRCRAFT_DB[type]) return;
     currentType = type;
     ac = { ...AIRCRAFT_DB[type] };
-    document.getElementById('current-aircraft').textContent = ac.name;
-    updateAircraftVisuals();
-    // Soft reset of rates so it feels different immediately
-    state.throttle = Math.min(state.throttle, 0.55);
+    document.getElementById('ac-name').textContent = ac.short;
+    parts = createAircraftParts();
+    syncAircraftParts();
 }
 
-// ===================== CONTROLS & PHYSICS =====================
-let cameraMode = 'chase'; // chase | cockpit | free
+// ===================== CONTROLS + PHYSICS =====================
+let cameraMode = 'chase';
 let hudVisible = true;
 
 function processInput(dt) {
-    state.pitchInput = 0;
-    if (keys['KeyW'] || keys['ArrowUp'])   state.pitchInput =  1;
-    if (keys['KeyS'] || keys['ArrowDown']) state.pitchInput = -1;
+    state.pitchInput = (keys['KeyW']||keys['ArrowUp']?1:0) + (keys['KeyS']||keys['ArrowDown']?-1:0);
+    state.rollInput  = (keys['KeyA']||keys['ArrowLeft']?-1:0) + (keys['KeyD']||keys['ArrowRight']?1:0);
+    state.yawInput   = (keys['KeyQ']?-1:0) + (keys['KeyE']?1:0);
 
-    state.rollInput = 0;
-    if (keys['KeyA'] || keys['ArrowLeft'])  state.rollInput = -1;
-    if (keys['KeyD'] || keys['ArrowRight']) state.rollInput =  1;
+    if (keys['KeyR']) state.throttle = Math.min(1, state.throttle + 0.32*dt);
+    if (keys['KeyF']) state.throttle = Math.max(0, state.throttle - 0.32*dt);
 
-    state.yawInput = 0;
-    if (keys['KeyQ']) state.yawInput = -1;
-    if (keys['KeyE']) state.yawInput =  1;
-
-    if (keys['KeyR']) state.throttle = Math.min(1, state.throttle + 0.35 * dt);
-    if (keys['KeyF']) state.throttle = Math.max(0, state.throttle - 0.35 * dt);
-
-    if (keys['KeyG']) { state.gearDown = !state.gearDown; keys['KeyG'] = false; }
-    if (keys['KeyV']) { state.flaps = (state.flaps + 10) % 40; keys['KeyV'] = false; }
+    if (keys['KeyG']) { state.gearDown = !state.gearDown; keys['KeyG']=false; }
+    if (keys['KeyV']) { state.flaps = (state.flaps+10)%40; keys['KeyV']=false; }
 
     if (keys['KeyC']) {
-        if (cameraMode === 'chase') cameraMode = 'cockpit';
-        else if (cameraMode === 'cockpit') cameraMode = 'free';
-        else cameraMode = 'chase';
-        document.getElementById('cam-label').textContent = cameraMode.toUpperCase();
-        keys['KeyC'] = false;
+        cameraMode = cameraMode==='chase' ? 'cockpit' : (cameraMode==='cockpit' ? 'free' : 'chase');
+        document.getElementById('cam-label').textContent = 'CAM: ' + cameraMode.toUpperCase();
+        keys['KeyC']=false;
     }
     if (keys['KeyH']) {
         hudVisible = !hudVisible;
-        document.getElementById('hud').style.display = hudVisible ? 'block' : 'none';
-        keys['KeyH'] = false;
+        document.getElementById('hud').style.opacity = hudVisible ? '1' : '0';
+        keys['KeyH']=false;
     }
 }
 
 function updatePhysics(dt) {
     const hpr = Cesium.HeadingPitchRoll.fromQuaternion(state.orientation);
-    let heading = hpr.heading;
-    let pitch   = hpr.pitch;
-    let roll    = hpr.roll;
+    let heading = hpr.heading, pitch = hpr.pitch, roll = hpr.roll;
 
-    const spdFactor = 0.45 + 0.55 * Math.min(state.airspeed / 80, 1);
-    pitch   += state.pitchInput * ac.pitchRateMax * spdFactor * dt;
-    roll    += state.rollInput  * ac.rollRateMax  * spdFactor * dt;
-    heading += (state.yawInput * ac.yawRateMax + Math.sin(roll) * 0.28) * dt;
+    const spdF = 0.4 + 0.6 * Math.min(state.airspeed/90, 1);
+    pitch   += state.pitchInput * ac.pitchRateMax * spdF * dt;
+    roll    += state.rollInput  * ac.rollRateMax  * spdF * dt;
+    heading += (state.yawInput * ac.yawRateMax + Math.sin(roll)*0.25) * dt;
 
-    pitch = Cesium.Math.clamp(pitch, -Cesium.Math.toRadians(25), Cesium.Math.toRadians(25));
-    roll  = Cesium.Math.clamp(roll,  -Cesium.Math.toRadians(70), Cesium.Math.toRadians(70));
+    pitch = Cesium.Math.clamp(pitch, -Cesium.Math.toRadians(22), Cesium.Math.toRadians(22));
+    roll  = Cesium.Math.clamp(roll,  -Cesium.Math.toRadians(65), Cesium.Math.toRadians(65));
 
     state.orientation = Cesium.Quaternion.fromHeadingPitchRoll(new Cesium.HeadingPitchRoll(heading, pitch, roll));
 
     const speed = Cesium.Cartesian3.magnitude(state.velocity);
     state.airspeed = speed;
 
-    const rho = 1.225 * Math.exp(-state.altitude / 8500);
+    const rho = 1.225 * Math.exp(-state.altitude/8500);
     const q = 0.5 * rho * speed * speed;
+    const flapsR = Cesium.Math.toRadians(state.flaps);
+    const cl = ac.cl0 + ac.cla*(pitch*0.5) + 0.4*Math.sin(flapsR);
+    const ar = (ac.wingspan**2)/ac.wingArea;
+    const cd = ac.cd0 + (cl*cl)/(Math.PI*ar*ac.oswald) + 0.01*(state.flaps/30);
 
-    const flapsRad = Cesium.Math.toRadians(state.flaps);
-    const cl = ac.cl0 + ac.cla * (pitch * 0.55) + 0.42 * Math.sin(flapsRad);
-    const ar = (ac.wingspan * ac.wingspan) / ac.wingArea;
-    const cd = ac.cd0 + (cl * cl) / (Math.PI * ar * ac.oswald) + 0.011 * (state.flaps / 30);
+    const drag = cd * q * ac.wingArea;
+    const thrust = state.throttle * ac.maxThrust * (0.7 + 0.3*rho/1.225);
+    const newSpeed = Math.max(0, speed + ((thrust-drag)/ac.mass)*dt);
 
-    const drag   = cd * q * ac.wingArea;
-    const thrust = state.throttle * ac.maxThrust * (0.72 + 0.28 * rho / 1.225);
+    const rot = Cesium.Matrix3.fromQuaternion(state.orientation);
+    let dir = Cesium.Matrix3.multiplyByVector(rot, new Cesium.Cartesian3(0,1,0), new Cesium.Cartesian3());
+    Cesium.Cartesian3.normalize(dir, dir);
+    dir.z += Math.sin(pitch)*0.4;
+    Cesium.Cartesian3.normalize(dir, dir);
 
-    const accel = (thrust - drag) / ac.mass;
-    const newSpeed = Math.max(0, speed + accel * dt);
-
-    const rotMat = Cesium.Matrix3.fromQuaternion(state.orientation);
-    let direction = Cesium.Matrix3.multiplyByVector(rotMat, new Cesium.Cartesian3(0, 1, 0), new Cesium.Cartesian3());
-    Cesium.Cartesian3.normalize(direction, direction);
-    direction.z += Math.sin(pitch) * 0.42;
-    Cesium.Cartesian3.normalize(direction, direction);
-
-    state.velocity = Cesium.Cartesian3.multiplyByScalar(direction, newSpeed, new Cesium.Cartesian3());
-    state.velocity.z -= 9.81 * dt * 0.52;
+    state.velocity = Cesium.Cartesian3.multiplyByScalar(dir, newSpeed, new Cesium.Cartesian3());
+    state.velocity.z -= 9.81*dt*0.5;
 
     const delta = Cesium.Cartesian3.multiplyByScalar(state.velocity, dt, new Cesium.Cartesian3());
     state.position = Cesium.Cartesian3.add(state.position, delta, new Cesium.Cartesian3());
 
-    // Ground
     const carto = Cesium.Cartographic.fromCartesian(state.position);
     if (carto) {
         state.altitude = carto.height;
-        const minH = state.gearDown ? 4.5 * ac.scale : 1.2;
+        const minH = state.gearDown ? 5.5*ac.scale : 1.5;
         if (carto.height < minH) {
             carto.height = minH;
             state.position = Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, carto.height);
             state.velocity.z = Math.max(0, state.velocity.z);
-            if (state.gearDown) {
-                state.velocity.x *= 0.96;
-                state.velocity.y *= 0.96;
-            }
+            if (state.gearDown) { state.velocity.x*=0.95; state.velocity.y*=0.95; }
         }
     }
 
     state.pitch = Cesium.Math.toDegrees(pitch);
     state.bank  = Cesium.Math.toDegrees(roll);
-    state.heading = (Cesium.Math.toDegrees(heading) + 360) % 360;
+    state.heading = (Cesium.Math.toDegrees(heading)+360)%360;
     state.verticalSpeed = state.velocity.z * 196.85;
 
-    // Sync visual entities
-    aircraftEntity.position = state.position;
-    aircraftEntity.orientation = state.orientation;
-    wingEntity.position = state.position;
-    wingEntity.orientation = state.orientation;
-    tailEntity.position = state.position;
-    tailEntity.orientation = state.orientation;
+    syncAircraftParts();
 }
 
-// ===================== CAMERA =====================
+// ===================== CAMERA - IMPORTANT FOR VISIBILITY =====================
 function updateCamera() {
     const pos = state.position;
-    const orient = state.orientation;
-    const hpr = Cesium.HeadingPitchRoll.fromQuaternion(orient);
+    const hpr = Cesium.HeadingPitchRoll.fromQuaternion(state.orientation);
 
     if (cameraMode === 'chase') {
-        // Classic MSFS-style chase - aircraft clearly visible
-        const dist = 45 * ac.scale;
+        // Much farther and higher so the whole aircraft is clearly visible
+        const dist = 90 * ac.scale;          // big distance
         viewer.camera.lookAt(pos, new Cesium.HeadingPitchRange(
             hpr.heading,
-            Cesium.Math.toRadians(-14),
+            Cesium.Math.toRadians(-18),     // looking down a bit
             dist
         ));
     } else if (cameraMode === 'cockpit') {
-        const offset = new Cesium.Cartesian3(0, 2.2 * ac.scale, 1.6 * ac.scale);
-        const rot = Cesium.Matrix3.fromQuaternion(orient);
-        const worldOffset = Cesium.Matrix3.multiplyByVector(rot, offset, new Cesium.Cartesian3());
-        const camPos = Cesium.Cartesian3.add(pos, worldOffset, new Cesium.Cartesian3());
-
+        const offset = new Cesium.Cartesian3(0, 3.5*ac.scale, 2.2*ac.scale);
+        const rot = Cesium.Matrix3.fromQuaternion(state.orientation);
+        const worldOff = Cesium.Matrix3.multiplyByVector(rot, offset, new Cesium.Cartesian3());
+        const camPos = Cesium.Cartesian3.add(pos, worldOff, new Cesium.Cartesian3());
         viewer.camera.setView({
             destination: camPos,
             orientation: {
@@ -426,66 +435,49 @@ function updateCamera() {
             }
         });
     }
-    // free = user can orbit with default controls partially
 }
 
 // ===================== HUD =====================
 function updateHUD() {
-    const ias = Math.round(state.airspeed * 1.94384).toString().padStart(3, '0');
-    const alt = Math.round(state.altitude * 3.28084).toString().padStart(5, '0');
-    const vs  = Math.round(state.verticalSpeed).toString().padStart(5, ' ');
-    const hdg = Math.round(state.heading).toString().padStart(3, '0');
-
-    document.getElementById('ias').textContent = ias;
-    document.getElementById('gs').textContent  = ias;
-    document.getElementById('alt').textContent = alt;
-    document.getElementById('vs').textContent  = vs;
-    document.getElementById('hdg').textContent = hdg;
-
-    document.getElementById('pitch').textContent = (state.pitch >= 0 ? '+' : '') + state.pitch.toFixed(1);
-    document.getElementById('bank').textContent  = (state.bank  >= 0 ? '+' : '') + state.bank.toFixed(1);
-    document.getElementById('throt').textContent = Math.round(state.throttle * 100);
+    document.getElementById('ias').textContent  = Math.round(state.airspeed*1.94384).toString().padStart(3,'0');
+    document.getElementById('alt').textContent  = Math.round(state.altitude*3.28084).toString().padStart(5,'0');
+    document.getElementById('vs').textContent   = Math.round(state.verticalSpeed).toString().padStart(5,' ');
+    document.getElementById('hdg').textContent  = Math.round(state.heading).toString().padStart(3,'0');
+    document.getElementById('pitch').textContent = (state.pitch>=0?'+':'') + state.pitch.toFixed(1);
+    document.getElementById('bank').textContent  = (state.bank>=0?'+':'') + state.bank.toFixed(1);
+    document.getElementById('throt').textContent = Math.round(state.throttle*100);
     document.getElementById('flaps').textContent = state.flaps;
-    document.getElementById('gear').textContent  = state.gearDown ? 'DOWN' : 'UP';
-
-    const carto = Cesium.Cartographic.fromCartesian(state.position);
-    if (carto) {
-        document.getElementById('lat').textContent = Cesium.Math.toDegrees(carto.latitude).toFixed(5);
-        document.getElementById('lon').textContent = Cesium.Math.toDegrees(carto.longitude).toFixed(5);
-    }
-
-    document.getElementById('throttle-fill').style.width = (state.throttle * 100) + '%';
+    document.getElementById('gear').textContent  = state.gearDown ? 'DN' : 'UP';
+    document.getElementById('throttle-fill').style.width = (state.throttle*100)+'%';
 }
 
-// ===================== MAIN LOOP =====================
+// ===================== LOOP =====================
 let lastTime = performance.now();
-let frameCount = 0, fpsTime = performance.now();
+let frames=0, fpsT=performance.now();
 
 function tick(now) {
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    const dt = Math.min((now-lastTime)/1000, 0.05);
     lastTime = now;
-
     processInput(dt);
     updatePhysics(dt);
     updateCamera();
     updateHUD();
 
-    frameCount++;
-    if (now - fpsTime > 1000) {
-        document.getElementById('fps').textContent = frameCount + ' FPS';
-        frameCount = 0;
-        fpsTime = now;
+    frames++;
+    if (now-fpsT > 1000) {
+        document.getElementById('fps').textContent = frames + ' FPS';
+        frames=0; fpsT=now;
     }
     requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 
-// Initial camera
+// Start high enough and in good view
 viewer.camera.flyTo({
-    destination: Cesium.Cartesian3.fromDegrees(113.918480, 22.308046, 600),
-    orientation: { heading: Cesium.Math.toRadians(90), pitch: Cesium.Math.toRadians(-22), roll: 0 },
-    duration: 1.6,
+    destination: Cesium.Cartesian3.fromDegrees(113.918480, 22.308046, 900),
+    orientation: { heading: Cesium.Math.toRadians(90), pitch: Cesium.Math.toRadians(-25), roll: 0 },
+    duration: 1.5,
     complete: hideLoading
 });
 
-console.log('UltraRealFlightSim loaded — Visible aircraft + 6 airliners ready');
+console.log('UltraRealFlightSim — Detailed visible aircraft + compact HUD ready');
