@@ -163,7 +163,7 @@
 <body>
     <div id="main-menu">
         <div class="menu-title">ULTRAREAL FLIGHT SIM</div>
-        <div class="menu-sub">Real Earth &bull; Detail First</div>
+        <div class="menu-sub">Real Earth &bull; Detail First &bull; CesiumJS</div>
         <div class="menu-btn" id="btn-free">Free Flight</div>
         <div class="menu-btn" id="btn-jobs">Jobs</div>
         <div class="menu-btn" id="btn-atc">Air Traffic Control</div>
@@ -201,7 +201,7 @@
     </div>
 
     <div id="loading" style="align-items:center;justify-content:center;">
-        <div style="font-size:18px">Loading World...</div>
+        <div style="font-size:18px">Loading Real World...</div>
     </div>
 
     <div id="cesiumContainer"></div>
@@ -262,6 +262,7 @@
         </div>
     </div>
 
-    <script src="flight.js"></script>
+    <!-- Load the full detailed flight logic from the web folder -->
+    <script src="web/flight.js"></script>
 </body>
 </html>
