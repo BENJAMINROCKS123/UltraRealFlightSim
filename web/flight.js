@@ -60,11 +60,10 @@ const state = {
     gearDown: true,
     parkingBrake: true,
     wheelBrakes: false,
-    rudder: 0,          // -1 to 1
+    rudder: 0,
     lights: 0
 };
 
-// Mouse flying
 let mouseX = 0, mouseY = 0;
 let pointerLocked = false;
 
@@ -83,9 +82,10 @@ function createViewer() {
     viewer.scene.globe.enableLighting = false;
     viewer.scene.fog.enabled = false;
     viewer.resolutionScale = 1.0;
-    viewer.scene.globe.maximumScreenSpaceError = 2.0;
+    viewer.scene.globe.maximumScreenSpaceError = 1.5; // lower = more detailed terrain
+    viewer.scene.globe.tileCacheSize = 1000;
+    viewer.scene.requestRenderMode = false;
 
-    // Mouse for pitch/bank
     viewer.canvas.addEventListener('click', () => {
         if (inFlight) viewer.canvas.requestPointerLock();
     });
@@ -101,35 +101,73 @@ function createViewer() {
     });
 }
 
-// ===================== AIRCRAFT (clean single-entity style) =====================
+// ===================== AIRCRAFT =====================
 let aircraftEntity = null;
 
 function spawnAircraft() {
     if (!viewer) return;
-    if (aircraftEntity) viewer.entities.remove(aircraftEntity);
+    if (aircraftEntity) {
+        viewer.entities.remove(aircraftEntity);
+        aircraftEntity = null;
+    }
+    if (window._extraEntities) {
+        window._extraEntities.forEach(e => viewer.entities.remove(e));
+    }
+    window._extraEntities = [];
 
-    // Use a single well-oriented box model that looks like an airliner silhouette
-    // + a few extra entities for wings/engines so it reads as an airplane
-    const s = ac.scale * 1.6;
+    const s = Math.max(ac.scale, 0.9) * 2.2;
+    const color = Cesium.Color.fromCssColorString(ac.color || '#e8eef5');
+    const dark = Cesium.Color.fromCssColorString('#1e293b');
 
+    // Fuselage
     aircraftEntity = viewer.entities.add({
         position: state.position,
-        orientation: state.orientation,
-        // Main fuselage
+        orientation: new Cesium.ConstantProperty(state.orientation),
         box: {
-            dimensions: new Cesium.Cartesian3(4.8*s, ac.length*s*0.9, 4.8*s),
-            material: Cesium.Color.fromCssColorString(ac.color)
+            dimensions: new Cesium.Cartesian3(5.5 * s, ac.length * 0.55 * s, 5.2 * s),
+            material: color,
+            outline: true,
+            outlineColor: dark
         }
     });
 
-    // We will keep only one entity for stability and correct orientation.
-    // More complex multi-box setups were causing the broken look you saw.
+    // Wings
+    const wings = viewer.entities.add({
+        position: state.position,
+        orientation: new Cesium.ConstantProperty(state.orientation),
+        box: {
+            dimensions: new Cesium.Cartesian3(ac.wingspan * 0.55 * s, 8 * s, 1.2 * s),
+            material: color.withAlpha(0.95),
+            outline: true,
+            outlineColor: dark
+        }
+    });
+    window._extraEntities.push(wings);
+
+    // Vertical tail
+    const tail = viewer.entities.add({
+        position: state.position,
+        orientation: new Cesium.ConstantProperty(state.orientation),
+        box: {
+            dimensions: new Cesium.Cartesian3(1.4 * s, 4 * s, 7 * s),
+            material: color,
+            outline: true,
+            outlineColor: dark
+        }
+    });
+    window._extraEntities.push(tail);
 }
 
 function syncAircraft() {
     if (!aircraftEntity) return;
     aircraftEntity.position = state.position;
     aircraftEntity.orientation = state.orientation;
+    if (window._extraEntities) {
+        window._extraEntities.forEach(e => {
+            e.position = state.position;
+            e.orientation = state.orientation;
+        });
+    }
 }
 
 // ===================== MENUS =====================
@@ -232,11 +270,10 @@ function startFlight(typeKey) {
         inFlight = true;
         updateParkingUI();
 
-        // Clear chase view of the aircraft
         viewer.camera.lookAt(state.position, new Cesium.HeadingPitchRange(
             Cesium.Math.toRadians(90),
-            Cesium.Math.toRadians(-20),
-            90 * ac.scale
+            Cesium.Math.toRadians(-22),
+            Math.max(120, 90 * ac.scale)
         ));
     }, 1000);
 }
@@ -267,66 +304,48 @@ document.getElementById('help-btn').onclick = () => {
     document.getElementById('help-panel').classList.toggle('show');
 };
 
-// ===================== CONTROLS (Project Flight style) =====================
+// ===================== CONTROLS =====================
 const keys = {};
 window.addEventListener('keydown', e => {
     keys[e.code] = true;
     if (e.code === 'Escape') { showMain(); return; }
-
     if (!inFlight) return;
 
-    // Flaps cycle
     if (e.code === 'KeyF') {
         state.flapsIdx = (state.flapsIdx + 1) % FLAP_SETTINGS.length;
         keys['KeyF'] = false;
     }
-    // Spoilers cycle
     if (e.code === 'KeyR') {
         state.spoilersIdx = (state.spoilersIdx + 1) % SPOILER_SETTINGS.length;
         keys['KeyR'] = false;
     }
-    // Gear
     if (e.code === 'KeyG') {
         state.gearDown = !state.gearDown;
         keys['KeyG'] = false;
     }
-    // Parking brake
     if (e.code === 'Space') {
         state.parkingBrake = !state.parkingBrake;
         updateParkingUI();
         keys['Space'] = false;
         e.preventDefault();
     }
-    // Max / Idle throttle
     if (e.code === 'KeyT') state.throttle = 1;
     if (e.code === 'KeyQ') state.throttle = 0;
-
-    // Rudder
     if (e.code === 'KeyZ') state.rudder = -1;
     if (e.code === 'KeyX') state.rudder = 0;
     if (e.code === 'KeyC') state.rudder = 1;
-
-    // Camera
-    if (e.code === 'KeyC' && !keys['KeyC']) { /* already handled above for rudder center */ }
-    // Use different key for camera to avoid conflict - we'll use KeyV for camera
     if (e.code === 'KeyV') {
         cameraMode = cameraMode === 'chase' ? 'cockpit' : 'chase';
         document.getElementById('cam-label').textContent = 'CAM: ' + cameraMode.toUpperCase();
         keys['KeyV'] = false;
     }
-
-    // Lights
     if (e.code === 'KeyL') {
         state.lights = (state.lights + 1) % 4;
         keys['KeyL'] = false;
     }
-
-    // Pushback placeholder
     if (e.code === 'KeyP') {
-        // simple reverse thrust for pushback feel
         if (state.parkingBrake) state.parkingBrake = false;
         state.throttle = 0.15;
-        // small backward velocity
         const hpr = Cesium.HeadingPitchRoll.fromQuaternion(state.orientation);
         const back = new Cesium.Cartesian3(-Math.sin(hpr.heading)*8, -Math.cos(hpr.heading)*8, 0);
         state.velocity = back;
@@ -348,15 +367,11 @@ function updateParkingUI() {
 function updatePhysics(dt) {
     if (!inFlight) return;
 
-    // Throttle W/S
     if (keys['KeyW']) state.throttle = Math.min(1, state.throttle + 0.4*dt);
     if (keys['KeyS']) state.throttle = Math.max(0, state.throttle - 0.4*dt);
-
-    // Wheel brakes hold
     state.wheelBrakes = !!keys['KeyB'];
 
-    // Mouse pitch / bank
-    let targetPitch = -mouseY * 0.35;   // radians approx
+    let targetPitch = -mouseY * 0.35;
     let targetBank  =  mouseX * 0.7;
 
     const hpr = Cesium.HeadingPitchRoll.fromQuaternion(state.orientation);
@@ -364,11 +379,8 @@ function updatePhysics(dt) {
     let pitch = hpr.pitch;
     let roll  = hpr.roll;
 
-    // Smooth toward mouse
     pitch += (targetPitch - pitch) * 3.5 * dt;
     roll  += (targetBank  - roll)  * 3.5 * dt;
-
-    // Rudder effect on heading
     heading += state.rudder * ac.yawRateMax * dt;
 
     pitch = Cesium.Math.clamp(pitch, -Cesium.Math.toRadians(20), Cesium.Math.toRadians(20));
@@ -376,7 +388,6 @@ function updatePhysics(dt) {
 
     state.orientation = Cesium.Quaternion.fromHeadingPitchRoll(new Cesium.HeadingPitchRoll(heading, pitch, roll));
 
-    // Speed & forces
     let speed = Cesium.Cartesian3.magnitude(state.velocity);
     state.airspeed = speed;
 
@@ -408,7 +419,6 @@ function updatePhysics(dt) {
         state.velocity.z -= 9.81 * dt * 0.45;
     }
 
-    // Integrate
     const delta = Cesium.Cartesian3.multiplyByScalar(state.velocity, dt, new Cesium.Cartesian3());
     state.position = Cesium.Cartesian3.add(state.position, delta, new Cesium.Cartesian3());
 
@@ -444,8 +454,8 @@ function updateCamera() {
     if (cameraMode === 'chase') {
         viewer.camera.lookAt(pos, new Cesium.HeadingPitchRange(
             hpr.heading,
-            Cesium.Math.toRadians(-18),
-            70 * ac.scale
+            Cesium.Math.toRadians(-22),
+            Math.max(120, 90 * ac.scale)
         ));
     } else {
         const offset = new Cesium.Cartesian3(0, 4*ac.scale, 2.5*ac.scale);
@@ -468,8 +478,8 @@ function updateHUD() {
     set('vs', Math.round(state.verticalSpeed));
     set('hdg', Math.round(state.heading).toString().padStart(3,'0'));
     set('throt', Math.round(state.throttle*100));
-    set('pitch', (state.pitch>=0?'+':'') + state.pitch.toFixed(1) + '°');
-    set('bank',  (state.bank>=0?'+':'')  + state.bank.toFixed(1)  + '°');
+    set('pitch', (state.pitch>=0?'+':'') + state.pitch.toFixed(1) + '\u00b0');
+    set('bank',  (state.bank>=0?'+':'')  + state.bank.toFixed(1)  + '\u00b0');
     set('gear', state.gearDown ? 'DN' : 'UP');
     set('flaps-display', FLAP_SETTINGS[state.flapsIdx]);
     set('spoilers-display', SPOILER_SETTINGS[state.spoilersIdx]);
@@ -498,4 +508,4 @@ function tick(now) {
 }
 requestAnimationFrame(tick);
 
-console.log('UltraRealFlightSim — Project Flight controls + Gate selection ready');
+console.log('UltraRealFlightSim \u2014 detailed CesiumJS build ready');
