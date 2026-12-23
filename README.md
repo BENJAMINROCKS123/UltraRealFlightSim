@@ -1,115 +1,71 @@
 # UltraRealFlightSim
 
-**Ultra-detailed open-source flight simulator** aiming for Microsoft Flight Simulator level realism.
+**One repository. Maximum detail.**
 
-**TOP PRIORITY: DETAILED COMES FIRST.**  
-Real-world Earth terrain so you can find your house, your friends’ houses, Mount Everest, Hong Kong, or any real-world location. Land, water, elevation, and imagery are based on real geospatial data.
+Ultra-realistic flight simulator project with the goal of getting as close as possible to Microsoft Flight Simulator level realism, with real-world Earth so you can find real places.
 
-Repository: https://github.com/BENJAMINROCKS123/UltraRealFlightSim
-
----
-
-## Vision
-
-Build the most detailed open-source civil flight simulator possible:
-
-- Full-scale real-world Earth (WGS84)
-- High-resolution terrain elevation + satellite/orthophoto imagery
-- Photogrammetry / 3D buildings where available
-- Accurate airports, runways, taxiways, and navigation aids
-- High-fidelity 6-DOF flight dynamics
-- Realistic systems modeling (engines, electrics, fuel, avionics)
-- Live or highly realistic weather
-- Extensible aircraft and scenery pipeline
-
-This project is intentionally ambitious. We prioritize depth and fidelity over speed of development.
+**TOP PRIORITY: DETAILED COMES FIRST.**
 
 ---
 
-## Core Technology Stack
+## Current Focus (Active)
 
-| Layer | Technology | Purpose |
-|-------|------------|---------|
-| Engine | **Unreal Engine 5.5+** (Nanite, Lumen, World Partition, double precision) | Photoreal rendering + massive open worlds |
-| Real-World Globe | **Cesium for Unreal** (latest) | Streaming WGS84 Earth, Cesium World Terrain, imagery, OSM buildings, 3D Tiles |
-| Flight Dynamics | **JSBSim** + official Unreal plugin | Industry-grade nonlinear 6-DOF FDM |
-| Aircraft Definition | JSBSim XML + high-detail 3D models | Systems depth + visual fidelity |
-| Airports / Nav | OurAirports + custom modeling + X-Plane data references | Real procedures and layouts |
-| Weather | Live METAR + atmospheric model + volumetric clouds | Real conditions |
-| Data Sources | Cesium ion, Bing/Esri imagery, SRTM/Terrarium elevation, OpenStreetMap | Maximum real-world accuracy |
+### 1. Web Version (Browser-based)
+Located in the `/web` folder.
 
-This combination follows the path proven by Epic’s Antoinette Project and multiple professional simulation efforts.
+- Runs entirely in the browser
+- **Zero downloads for players**
+- Uses CesiumJS for real-world terrain and satellite imagery
+- Goal: Make it as detailed as possible in a web environment (similar direction to GeoFS, but with much deeper systems)
+
+### 2. Aircraft Systems Documentation
+Located in the `/systems` folder (being built).
+
+Extremely detailed documentation and logic for real aircraft systems:
+- Flight Controls
+- Autopilot & FMS
+- Electrical, Fuel, Hydraulics
+- Pneumatics & ECS
+- Landing Gear & Brakes
+- Performance models
+- Normal, Abnormal & Emergency procedures
+
+This systems knowledge will be used in both the web version and any future versions.
 
 ---
 
-## Repository Structure
+## Repository Structure (Simplified)
 
 ```
 UltraRealFlightSim/
-├── README.md                      # This file
-├── docs/
-│   ├── architecture.md            # System design (detail-first)
-│   ├── roadmap.md                 # Phased plan
-│   ├── setup-guide.md             # Complete local setup
-│   ├── terrain-pipeline.md        # How real-world data is streamed
-│   └── contributing.md
-├── UnrealProject/                 # Main UE5 project (to be created)
-│   ├── Plugins/
-│   │   ├── CesiumForUnreal/
-│   │   └── JSBSimFlightDynamicsModel/
-│   └── Content/
-├── aircraft/                      # JSBSim aircraft definitions + assets
-├── tools/                         # Data processing & helper scripts
-└── third_party/                   # License notes
+├── README.md                 ← You are here
+├── web/                      ← Browser version (CesiumJS) - CURRENT ACTIVE WORK
+├── systems/                  ← Detailed aircraft systems documentation
+├── docs/                     ← Architecture, roadmap, guides
+└── Unreal/                   ← Original Unreal Engine notes (paused)
 ```
 
 ---
 
-## Quick Start (High Level)
+## How to try the Web Version
 
-1. Install Unreal Engine 5.5 or newer.
-2. Install Cesium for Unreal plugin.
-3. Clone / build the JSBSim Unreal plugin from the official JSBSim repository.
-4. Follow the detailed instructions in `docs/setup-guide.md`.
-5. Open the project, add Cesium World Terrain + imagery, place a JSBSim aircraft, and fly over real Earth.
-
-Full step-by-step guide: **[docs/setup-guide.md](docs/setup-guide.md)**
+1. Go to the `web` folder
+2. Open `index.html` in a modern browser  
+   (or we can enable GitHub Pages later for a public link)
 
 ---
 
-## Current Status
+## Project Philosophy
 
-- [x] Repository created with vision and architecture
-- [x] Detailed roadmap focused on maximum fidelity
-- [x] Complete setup guide for Unreal + Cesium + JSBSim
-- [ ] Unreal project scaffold
-- [ ] First flyable real-world scene (Hong Kong / Everest / user house)
-- [ ] First high-fidelity aircraft (Cessna 172 class)
-- [ ] Airport and navigation data pipeline
-- [ ] Weather system
-- [ ] Advanced systems & multiplayer (later phases)
+- Detail comes first
+- Real-world Earth is the goal
+- Systems should be as realistic as possible
+- Prefer solutions that players can use with zero downloads when possible
 
 ---
 
-## Philosophy
+## Related older repos (will be cleaned up)
 
-**Detail comes first.**  
-We will not ship “good enough” terrain or simplified flight models just to have something running. Every major system is designed from the start for the highest practical fidelity using real-world data sources.
+Previously separate repositories are being merged into this single one so everything stays in one place.
 
----
-
-## License
-
-Project code will be under a permissive open-source license (MIT or Apache-2.0 preferred).  
-Third-party components (Cesium, JSBSim, imagery providers, aircraft models) retain their own licenses. Always check individual asset licenses.
-
----
-
-## Contributing
-
-See `docs/contributing.md`.  
-We welcome contributors who care about extreme realism: terrain specialists, aircraft systems modelers, aerodynamics experts, and Unreal/Cesium developers.
-
----
-
-**Let’s build the most detailed open flight simulator possible.**
+**This is now the only repository you need to care about.**
